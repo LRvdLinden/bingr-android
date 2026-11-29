@@ -75,6 +75,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // bestand van een download buiten de app verwijderd → niet meer als "Gedownload" tonen
+        // build 201: verplichte update? Niet blokkerend (timeout 5 s), hooguit één keer per uur, altijd fail-open
+        AppUpdate.checkIfDue()
         Downloads.verifyFiles()
         // build 141: wachtrij verder (Android 14+ alleen als de app in beeld is: door de gebruiker gestarte overdracht)
         Downloads.resumeIfQueued()

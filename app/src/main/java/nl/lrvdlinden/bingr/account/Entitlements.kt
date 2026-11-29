@@ -44,6 +44,8 @@ object Entitlements {
         val lifetimeOnly: Build167Logic.LifetimeOnly? = null,
         /** Build 181: blok `premium` (Bingr Premium); null = oudere server (alles zoals build 180). */
         val premium: Build181Logic.Premium? = null,
+        /** Build 201: `premium.existing_from` (epoch-ms) als de server het meestuurt: einde van de gratis toegang. */
+        val existingFrom: Long? = null,
     ) {
         val isFree: Boolean get() = plan == "free"
     }
@@ -89,6 +91,13 @@ object Entitlements {
     private var sp: SharedPreferences? = null
     private var owner: String? = null
     private var lastFetch = 0L
+    /** Build 201: moment van het laatste echte antwoord van de server voor dit account (epoch-ms); null = nooit. */
+    private var fetchedAt: Long? = null
+    /** Build 201: het laatste ophalen kreeg geen antwoord. */
+    private var noAnswer = false
+    /** Build 201: geen geldig bewaard recht en geen antwoord van de server: scherm "Verbinding vereist". */
+    var connectRequired by mutableStateOf(false)
+        private set
     private var job: kotlinx.coroutines.Job? = null
 
     fun init(ctx: Context) {
@@ -155,6 +164,30 @@ object Entitlements {
         Feature.STREAMS, Feature.DEVICES -> !isFree
     }
 
+    // MARK: geldigheid van het bewaarde recht (build 201)
+
+    private fun validUntil(): Long? {
+        val at = fetchedAt ?: return null
+        val c = current ?: return null
+        val pm = c.premium
+        val paid = Build201Logic.isPaid(c.plan, pm?.status)
+        return Build201Logic.validUntil(at, paid, Build201Logic.bound(c.plan, pm?.status, pm?.expiresAt, pm?.trialUntil, c.existingFrom))
+    }
+
+    /** Is het bewaarde recht nu geldig (jonger dan de TTL en niet voorbij een einddatum)? */
+    fun cacheValid(now: Long = System.currentTimeMillis()): Boolean = Build201Logic.cacheValid(now, fetchedAt, validUntil())
+
+    private fun gateUpdate() {
+        connectRequired = Build201Logic.connectRequired(Account.isSignedIn, Account.configured, cacheValid(), noAnswer)
+    }
+
+    /** `stream_start` kreeg geen antwoord: mag de speler doorgaan op het bewaarde recht? Zo niet: scherm "Verbinding vereist". */
+    fun streamFailureAllowed(): Boolean {
+        val ok = Build201Logic.streamFailureAllowed(Account.isSignedIn, Account.configured, cacheValid())
+        if (!ok) { noAnswer = true; gateUpdate() }
+        return ok
+    }
+
     // MARK: per account bewaren
 
     /** Ander (of geen) account: cache van dat account laden. */
@@ -163,19 +196,33 @@ object Entitlements {
         owner = userId
         lastFetch = 0L
         current = userId?.let { uid -> sp?.getString("e.$uid", null)?.let { parseStored(it) } }
+        fetchedAt = userId?.let { uid -> loadFetchedAt(uid) }
+        noAnswer = false
+        gateUpdate()
+    }
+
+    /** Moment van het bewaarde antwoord. Een recht van vóór build 201 heeft er geen: dat telt vanaf nu (eenmalig bewaard). */
+    private fun loadFetchedAt(uid: String): Long? {
+        if (current == null) return null
+        val t = sp?.getLong("t.$uid", 0L) ?: 0L
+        if (t > 0L) return t
+        val now = System.currentTimeMillis()
+        sp?.edit()?.putLong("t.$uid", now)?.apply()
+        return now
     }
 
     fun signedOut() {
         owner = null; current = null; lastFetch = 0L; offline = false
+        fetchedAt = null; noAnswer = false; connectRequired = false
         job?.cancel(); job = null
         Activation.cleared()
     }
 
     private fun parseStored(s: String): Info? = runCatching { parse(Http.json.parseToJsonElement(s)) }.getOrNull()
 
-    private fun save(raw: JsonElement) {
+    private fun save(raw: JsonElement, at: Long) {
         val uid = owner ?: Account.userId ?: return
-        sp?.edit()?.putString("e.$uid", raw.toString())?.apply()
+        sp?.edit()?.putString("e.$uid", raw.toString())?.putLong("t.$uid", at)?.apply()
     }
 
     // MARK: lezen
@@ -235,6 +282,7 @@ object Entitlements {
             access = Build167Logic.Access.parse(o.jS("access")),
             lifetimeOnly = lifetimeOnly,
             premium = premium,
+            existingFrom = Net.parseISODate(pm.jS("existing_from")),
         )
     }
 
@@ -246,7 +294,10 @@ object Entitlements {
         current = info
         offline = false
         lastFetch = System.currentTimeMillis()
-        save(j!!)
+        fetchedAt = lastFetch
+        noAnswer = false
+        connectRequired = false
+        save(j!!, lastFetch)
         if (wasFree == true && !info.isFree) Upgrade.upgraded()
         // build 167: de server geeft weer volledige toegang (gekocht, proefperiode) → het blok van stream_start vervalt
         if (Build167Logic.Access.parse(info.access) == Build167Logic.FULL) Activation.cleared()
@@ -288,6 +339,8 @@ object Entitlements {
         if (j == null) {
             // build 181: geen antwoord en sinds het starten nog nooit een: offline (zie [offline])
             if (lastFetch == 0L) offline = true
+            noAnswer = true
+            gateUpdate()
             return false
         }
         return apply(j)

@@ -77,6 +77,13 @@ object StreamSession {
             pingJob?.cancel(); pingJob = null
             o.onBlocked(r.list)
         }
+        // build 201: geen bruikbaar antwoord (netwerkfout, 5xx, 401, timeout): alleen doorspelen op een geldig bewaard recht
+        if (r is Account.StreamStart.Failed && owner === o && !Entitlements.streamFailureAllowed()) {
+            owner = null
+            pingJob?.cancel(); pingJob = null
+            o.onActivation()
+            return
+        }
         if (r is Account.StreamStart.ActivationRequired && owner === o) {
             owner = null
             pingJob?.cancel(); pingJob = null
