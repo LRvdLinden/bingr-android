@@ -161,9 +161,30 @@ object NewEpisodes {
             out.add(ContinueItem(e.id, s.title, L("New episode") + " " + next.label, art, 0.0, at, false,
                 sourceID = if (foreign) s.sourceID else null, coverLookup = lookup,
                 newEpisodeHide = Build195Logic.hiddenValue(next),
+                newEpisodeSeries = s, newEpisodeEpisode = e,
                 newEpisodeCount = Build195Logic.newCount(eps.map(::ep), watched).coerceAtLeast(1)))
         }
         return out
+    }
+
+    /**
+     * Build 199: een tik op de tegel speelt ALTIJD de aflevering waarvoor hij is gemaakt, vanaf het begin, rechtstreeks met de
+     * serie en aflevering van de tegel (dus via de server waar de serie vandaan komt, zonder de actieve server te wisselen).
+     * Geen bruikbare gegevens of een profiel met leeftijdsgrens: de seriepagina (classificatie, bronnen), nooit stil niets.
+     */
+    fun play(c: ContinueItem) {
+        val s = c.newEpisodeSeries
+        val e = c.newEpisodeEpisode
+        val limited = Store.activeProfile?.effectiveAgeLimit != null
+        when (Build199Logic.route(s != null, e != null, limited)) {
+            Build199Logic.Route.PLAY -> {
+                val item = Playables.episode(e!!, s!!, Trakt.imdb(s)).copy(resumeAt = 0.0)
+                AppState.play(item)
+            }
+            Build199Logic.Route.OPEN ->
+                if (s != null) ScreensNav.detail(DetailTarget.SeriesT(s))
+                else AppScope.launch { ResumePlayer.play(c.id, c.title, restart = true, sourceID = c.sourceID)?.let { ScreensNav.detail(it) } }
+        }
     }
 
     /** Tegel weghalen: pas weer een tegel bij een nog nieuwere aflevering. */

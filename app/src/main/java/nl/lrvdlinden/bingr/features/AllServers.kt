@@ -768,6 +768,13 @@ object AllServers {
         return true
     }
 
+    /** Build 199: titel van een andere server die alleen als tegel uit de meta bekend is (nog niet geladen): eerst laden, niet afspelen. */
+    fun needsLoad(t: DetailTarget): Boolean {
+        val sid = t.sourceID ?: return false
+        val mk = X.metaKey("$sid|${t.id}")
+        return Build199Logic.needsLoad(isActive(sid), mk in stubs, found[mk] != null)
+    }
+
     /** Zender aanklikken (favorieten, recent, collectie): van de actieve of een andere bestaande server meteen spelen. */
     fun playChannel(c: Channel, zap: List<Channel>?, field: Field) {
         val sid = c.sourceID
@@ -796,8 +803,10 @@ object AllServers {
             }
             return null
         }
-        val p = server(sid) ?: return null
-        val lib = filtered(p, allowNetwork = true) ?: return null
+        // build 199: nooit stil niets: kan de server niet geladen worden of staat de titel er niet, dan de pagina van de titel
+        val tile: DetailTarget? = seriesTile(full)?.let { DetailTarget.SeriesT(it) } ?: movieTile(full)?.let { DetailTarget.MovieT(it) }
+        val p = server(sid) ?: return tile
+        val lib = filtered(p, allowNetwork = true) ?: return tile
         lib.movies.firstOrNull { it.id == key }?.let { m ->
             val mm = m.copy(sourceID = p.id)
             var item = Playables.movie(mm, Trakt.imdb(mm))
@@ -815,7 +824,7 @@ object AllServers {
             withContext(Dispatchers.Main) { AppState.play(item) }
             return null
         }
-        return candidates.firstOrNull()?.let { DetailTarget.SeriesT(it) }
+        return candidates.firstOrNull()?.let { DetailTarget.SeriesT(it) } ?: tile
     }
 
     /** Waar dit item in het actieve profiel staat (voor de knop Verwijderen uit …). */

@@ -496,6 +496,9 @@ class ContinueItem(
     val newEpisodeHide: String? = null,
     /** Build 196: aantal ongeziene afleveringen na de laatst gekeken (voor de rode banner op de "Nieuwe aflevering"-tegel) */
     val newEpisodeCount: Int = 0,
+    /** Build 199: de serie (met zijn eigen server) en de aflevering waarvoor de "Nieuwe aflevering"-tegel is gemaakt; de tik speelt die rechtstreeks */
+    val newEpisodeSeries: Series? = null,
+    val newEpisodeEpisode: Episode? = null,
 ) {
     val isNewEpisode: Boolean get() = newEpisodeHide != null
 }
@@ -713,7 +716,7 @@ fun ContinueRow(items: List<ContinueItem>, index: HomeIndex) {
                 newEpisodes = c.newEpisodeCount,
                 modifier = Modifier.focusLift(onLongClick = { removing = c }) {
                     // build 195: een nieuwe aflevering start meteen (geen 0% gekeken-dialoog)
-                    if (c.isNewEpisode) AppScope.launch { ResumePlayer.play(c.id, c.title, restart = true, sourceID = c.sourceID)?.let { ScreensNav.detail(it) } }
+                    if (c.isNewEpisode) NewEpisodes.play(c)   // build 199: altijd de aflevering van de tegel, via de eigen server
                     else choice = c.choice(index)
                 }
             )
@@ -760,6 +763,8 @@ private fun openCategory(title: String, items: List<DetailTarget>) = ScreensNav.
 private fun homePlay(t: DetailTarget) {
     val ageLimited = Store.activeProfile?.effectiveAgeLimit != null
     when {
+        // build 199: titel van een andere server die nog alleen als tegel uit de meta bekend is: eerst van zijn server laden
+        AllServers.needsLoad(t) -> openDetail(t)
         // build 128: van een verwijderde server (of niet meer op zijn server): eerst zoeken (ScreensNav.detail)
         t.sourceID != null && AllServers.isOrphan("${t.sourceID}|${t.id}") -> openDetail(t)
         // build 111: TMDB-titel (niet in je bibliotheek, bijv. uit Mijn lijst) → detailpagina
