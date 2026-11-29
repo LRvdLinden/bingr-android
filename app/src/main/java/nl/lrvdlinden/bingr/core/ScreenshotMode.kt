@@ -195,12 +195,12 @@ object ScreenshotDemo {
         Prefs.put("ui.startTab", when (screen) { "live", "guide" -> 1; "movies", "top10" -> 2; "series" -> 3; else -> 0 })
 
         val source = PlaylistSource(id = SOURCE_ID, name = "Alex", kind = PlaylistKind.M3U,
-            avatar = PlaylistAvatar("📺", 0), m3uURL = "http://demo.invalid/playlist.m3u")
+            avatar = PlaylistAvatar("tv", 0), m3uURL = "http://demo.invalid/playlist.m3u")
         val profiles = listOf(
-            ViewerProfile(id = ALEX, name = "Alex", avatar = PlaylistAvatar("📺", 0)),
-            ViewerProfile(id = SAM, name = "Sam", avatar = PlaylistAvatar("🌐", 1)),
+            ViewerProfile(id = ALEX, name = "Alex", avatar = PlaylistAvatar("tv", 0)),
+            ViewerProfile(id = SAM, name = "Sam", avatar = PlaylistAvatar("globe", 1)),
             ViewerProfile(id = NOOR, name = "Noor", avatar = PlaylistAvatar("kid03", 2), isKids = true),
-            ViewerProfile(id = GUEST, name = "Guest", avatar = PlaylistAvatar("👑", 4)),
+            ViewerProfile(id = GUEST, name = "Guest", avatar = PlaylistAvatar("crown", 4)),
         )
         val now = System.currentTimeMillis()
         fun key(item: String) = "$SOURCE_ID|$item"

@@ -417,7 +417,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
         val dl = Downloads.find(pid, movie.id)
         return when (Build175Logic.movieMenu(Downloads.canDownload(movie), Build175Logic.state(dl?.status))) {
             Build175Logic.MovieMenu.DOWNLOADED -> listOfNotNull(
-                S2Action(L("Downloaded") + "  ✓", Icons.Default.DownloadDone, enabled = false) {},
+                S2Action(L("Downloaded"), Icons.Default.DownloadDone, enabled = false) {},
                 dl?.let { x -> S2Action(L("Play offline"), Icons.Default.PlayArrow) { AppState.play(Downloads.playable(x)) } },
                 dl?.let { x -> S2Action(L("Delete"), Icons.Default.Delete, destructive = true) { Downloads.delete(x.key) } },
             )
@@ -443,7 +443,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
         if (menu == null || !menu.available) {
             return S2Action(L("Download"), Icons.Default.Download, enabled = false, subtitle = L("This stream can't be downloaded")) {}
         }
-        return if (menu.complete) S2Action(L("Downloaded") + "  ✓", Icons.Default.DownloadDone) { seriesDownloads = true }
+        return if (menu.complete) S2Action(L("Downloaded"), Icons.Default.DownloadDone) { seriesDownloads = true }
         else S2Action(L("Download"), Icons.Default.Download) { seriesDownloads = true }
     }
 
@@ -624,11 +624,15 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val main = details?.ratings?.firstOrNull { it.source == "IMDb" } ?: details?.ratings?.firstOrNull()
-                    Text(
-                        "★ ${main?.value?.toString() ?: "–"}", color = Color.White, fontSize = tsp(15), fontWeight = FontWeight.Bold,
+                    // build 197: echt sterpictogram in plaats van een ster-teken
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.15f))
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    ) {
+                        Icon(Icons.Default.Star, null, tint = Color.White, modifier = Modifier.padding(end = 4.dp).size(tvs(16)))
+                        Text("${main?.value?.toString() ?: "–"}", color = Color.White, fontSize = tsp(15), fontWeight = FontWeight.Bold)
+                    }
                     (screensText(details?.year) ?: target.year?.toString())?.let { Text(it.take(4), color = Color.White, fontSize = tsp(16)) }
                     screensText(details?.certification)?.let {
                         Text(
@@ -1235,7 +1239,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                 val (_, eps, m) = model
                 fun count(n: Int) = if (n == 0) L("Downloaded") else L("%d episodes", n)
                 S2ActionDialog(L("Download"), listOfNotNull(
-                    if (m.complete) S2Action(L("Downloaded") + "  ✓", Icons.Default.DownloadDone, enabled = false) {} else null,
+                    if (m.complete) S2Action(L("Downloaded"), Icons.Default.DownloadDone, enabled = false) {} else null,
                     S2Action(L("Download this season"), Icons.Default.Download, enabled = m.season > 0, subtitle = count(m.season)) { downloadScope(Build175Logic.Scope.SEASON) },
                     S2Action(L("Next 3 episodes"), Icons.Default.SkipNext, enabled = m.nextThree > 0, subtitle = count(m.nextThree)) { downloadScope(Build175Logic.Scope.NEXT_THREE) },
                     S2Action(L("Entire series"), Icons.Default.VideoLibrary, enabled = m.all > 0, subtitle = count(m.all)) { downloadScope(Build175Logic.Scope.ALL) },

@@ -265,11 +265,11 @@ fun avatarDrawable(symbol: String): Int? = when (symbol) {
     else -> null
 }
 
-/** Drawable-id van het figuurtje van deze avatar (null = emoji). */
+/** Drawable-id van het figuurtje van deze avatar (null = pictogram). */
 val PlaylistAvatar.drawableRes: Int? get() = if (isIllustration) avatarDrawable(symbol) else null
 
 /**
- * Ronde avatar: foto, getekend figuurtje of emoji op kleurverloop.
+ * Ronde avatar: foto, getekend figuurtje of pictogram op kleurverloop.
  * [ring] = witte rand (focus op TV), [editing] = potloodje erover, [badge] = rood rondje met poppetje rechtsonder
  * (hoofdaccount).
  */
@@ -294,7 +294,7 @@ fun AvatarView(
             when {
                 image != null -> Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                 res != null -> Image(painterResource(res), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                else -> Text(avatar.symbol, fontSize = (size.value * 0.42f).sp)
+                else -> AvatarGlyph(avatar.symbol, size * 0.5f)
             }
             if (editing) {
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {

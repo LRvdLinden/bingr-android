@@ -168,7 +168,7 @@ fun CategoryCleanupScreen(onClose: () -> Unit) {
                         val isOn = unchecked[key] != true
                         S2Divider()
                         S2Row(g, value = countText(s.counts[g] ?: 0),
-                            subtitle = if (g in s.renamed) "⚠ " + L("You renamed this category yourself (%@)", c.renamed[Customization.groupKey(g)] ?: "") else null,
+                            subtitle = if (g in s.renamed) L("You renamed this category yourself (%@)", c.renamed[Customization.groupKey(g)] ?: "") else null,
                             onClick = { if (isOn) unchecked[key] = true else unchecked.remove(key) }, leading = {
                                 Icon(if (isOn) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank, null,
                                     tint = if (isOn) Theme.red else Theme.secondary, modifier = Modifier.size(tvs(20)))
@@ -195,7 +195,7 @@ fun CategoryCleanupScreen(onClose: () -> Unit) {
                         trailing = { Text(L("Detach all"), color = Theme.red, fontSize = tsp(14), fontWeight = FontWeight.SemiBold) })
                     for (src in t.sources) {
                         S2Divider()
-                        S2Row("↳ $src", onClick = { detach(t.target, listOf(src)) },
+                        S2Row(src, onClick = { detach(t.target, listOf(src)) },
                             trailing = { Text(L("Take out"), color = Theme.red, fontSize = tsp(14), fontWeight = FontWeight.SemiBold) })
                     }
                 }

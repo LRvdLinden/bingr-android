@@ -167,12 +167,13 @@ fun PlayerSheetNote(text: String) {
 
 // MARK: - Audio & ondertitels ---------------------------------------------------------------
 
-/** Spoornaam met vlag als de taal herkend wordt. */
+/** Spoornaam voor de lijst (build 197: zonder vlag-emoji; is er geen naam, dan de naam van de herkende taal). */
 fun flaggedTrackName(t: MediaTrack): String {
+    if (t.name.isNotBlank()) return t.name
     val l = t.lang
-    if (!l.isNullOrEmpty()) return "${TrackPreferences.flag(l)} ${t.name}"
+    if (!l.isNullOrEmpty()) return TrackPreferences.name(l.split('-', '_').first())
     val code = TrackPreferences.languages.map { it.first }.firstOrNull { TrackPreferences.matches(t, it) }
-    return if (code != null) "${TrackPreferences.flag(code)} ${t.name}" else t.name
+    return if (code != null) TrackPreferences.name(code) else t.name
 }
 
 /**
@@ -300,7 +301,7 @@ fun OpenSubtitlesPanel(player: PlayerController, onDismiss: () -> Unit) {
         scope.launch {
             try {
                 val file = OpenSubtitles.download(s)
-                player.addSubtitle(file, "${TrackPreferences.flag(s.language)} ${s.release}", s.language)
+                player.addSubtitle(file, s.release, s.language)
                 onDismiss()
             } catch (e: Exception) {
                 error = e.message ?: e.toString()
@@ -314,13 +315,13 @@ fun OpenSubtitlesPanel(player: PlayerController, onDismiss: () -> Unit) {
             Box {
                 PlayerSheetItem(onClick = { menuOpen = true }) {
                     Text(L("Language"), color = Color.White, fontSize = tsp(15), modifier = Modifier.weight(1f))
-                    Text(if (language.isEmpty()) "🌐 ${L("All languages")}" else TrackPreferences.label(language),
+                    Text(if (language.isEmpty()) L("All languages") else TrackPreferences.label(language),
                         color = Theme.secondary, fontSize = tsp(15))
                     Icon(Icons.Filled.ArrowDropDown, null, tint = Theme.secondary)
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("🌐 ${L("All languages")}") },
+                        text = { Text(L("All languages")) },
                         trailingIcon = if (language.isEmpty()) checkIcon else null,
                         onClick = { language = ""; menuOpen = false }
                     )
@@ -358,8 +359,7 @@ fun OpenSubtitlesPanel(player: PlayerController, onDismiss: () -> Unit) {
             item(key = s.id) {
                 PlayerSheetItem(enabled = downloading == null, onClick = { load(s) }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = tvs(34))) {
-                        Text(TrackPreferences.flag(s.language), fontSize = tsp(24))
-                        Text(s.language.uppercase(Locale.ROOT), color = Theme.secondary, fontSize = tsp(9), fontWeight = FontWeight.Bold)
+                        Text(s.language.uppercase(Locale.ROOT), color = Theme.secondary, fontSize = tsp(13), fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(s.release, color = Color.White, fontSize = tsp(14), maxLines = 2, overflow = TextOverflow.Ellipsis)

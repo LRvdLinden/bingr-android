@@ -1373,7 +1373,11 @@
   "Download %d episodes": "تنزيل %d حلقة",
   "Catch-up via twin channel": "إعادة المشاهدة عبر قناة مطابقة",
   "New episode": "حلقة جديدة",
-  "New episodes": "حلقات جديدة"
+  "New episodes": "حلقات جديدة",
+  "Display": "العرض",
+  "Go to": "الانتقال إلى",
+  "Grid": "شبكة",
+  "Menu": "القائمة"
  },
  "de": {
   "Forgot PIN?": "PIN vergessen?",
@@ -2749,7 +2753,11 @@
   "Download %d episodes": "%d Folgen herunterladen",
   "Catch-up via twin channel": "Nachträglich ansehen über Zwillingssender",
   "New episode": "Neue Folge",
-  "New episodes": "Neue Folgen"
+  "New episodes": "Neue Folgen",
+  "Display": "Ansicht",
+  "Go to": "Gehe zu",
+  "Grid": "Raster",
+  "Menu": "Menü"
  },
  "es": {
   "Forgot PIN?": "¿Olvidaste el PIN?",
@@ -4125,7 +4133,11 @@
   "Download %d episodes": "Descargar %d episodios",
   "Catch-up via twin channel": "Ver de nuevo mediante un canal gemelo",
   "New episode": "Nuevo episodio",
-  "New episodes": "Nuevos episodios"
+  "New episodes": "Nuevos episodios",
+  "Display": "Vista",
+  "Go to": "Ir a",
+  "Grid": "Cuadrícula",
+  "Menu": "Menú"
  },
  "fr": {
   "Forgot PIN?": "Code PIN oublié ?",
@@ -5501,7 +5513,11 @@
   "Download %d episodes": "Télécharger %d épisodes",
   "Catch-up via twin channel": "Replay via une chaîne jumelle",
   "New episode": "Nouvel épisode",
-  "New episodes": "Nouveaux épisodes"
+  "New episodes": "Nouveaux épisodes",
+  "Display": "Affichage",
+  "Go to": "Aller à",
+  "Grid": "Grille",
+  "Menu": "Menu"
  },
  "it": {
   "Forgot PIN?": "PIN dimenticato?",
@@ -6877,7 +6893,11 @@
   "Download %d episodes": "Scarica %d episodi",
   "Catch-up via twin channel": "Rivedi tramite canale gemello",
   "New episode": "Nuovo episodio",
-  "New episodes": "Nuovi episodi"
+  "New episodes": "Nuovi episodi",
+  "Display": "Visualizzazione",
+  "Go to": "Vai a",
+  "Grid": "Griglia",
+  "Menu": "Menu"
  },
  "nl": {
   "Forgot PIN?": "Pincode vergeten?",
@@ -8267,7 +8287,11 @@
   "Download %d episodes": "%d afleveringen downloaden",
   "Catch-up via twin channel": "Terugkijken via tweelingzender",
   "New episode": "Nieuwe aflevering",
-  "New episodes": "Nieuwe afleveringen"
+  "New episodes": "Nieuwe afleveringen",
+  "Display": "Weergave",
+  "Go to": "Ga naar",
+  "Grid": "Raster",
+  "Menu": "Menu"
  },
  "pl": {
   "Forgot PIN?": "Nie pamiętasz kodu PIN?",
@@ -9643,7 +9667,11 @@
   "Download %d episodes": "Pobierz odcinki: %d",
   "Catch-up via twin channel": "Oglądaj ponownie przez kanał bliźniaczy",
   "New episode": "Nowy odcinek",
-  "New episodes": "Nowe odcinki"
+  "New episodes": "Nowe odcinki",
+  "Display": "Widok",
+  "Go to": "Przejdź do",
+  "Grid": "Siatka",
+  "Menu": "Menu"
  },
  "pt": {
   "Forgot PIN?": "Esqueceu o PIN?",
@@ -11019,7 +11047,11 @@
   "Download %d episodes": "Transferir %d episódios",
   "Catch-up via twin channel": "Rever através de um canal gémeo",
   "New episode": "Novo episódio",
-  "New episodes": "Novos episódios"
+  "New episodes": "Novos episódios",
+  "Display": "Vista",
+  "Go to": "Ir para",
+  "Grid": "Grelha",
+  "Menu": "Menu"
  },
  "tr": {
   "Forgot PIN?": "PIN'i mi unuttun?",
@@ -12395,7 +12427,11 @@
   "Download %d episodes": "%d bölümü indir",
   "Catch-up via twin channel": "İkiz kanal üzerinden tekrar izle",
   "New episode": "Yeni bölüm",
-  "New episodes": "Yeni bölümler"
+  "New episodes": "Yeni bölümler",
+  "Display": "Görünüm",
+  "Go to": "Git",
+  "Grid": "Izgara",
+  "Menu": "Menü"
  },
  "zh-Hans": {
   "Forgot PIN?": "忘记 PIN 码？",
@@ -13771,6 +13807,10 @@
   "Download %d episodes": "下载 %d 集",
   "Catch-up via twin channel": "通过孪生频道回看",
   "New episode": "新一集",
-  "New episodes": "新剧集"
+  "New episodes": "新剧集",
+  "Display": "显示",
+  "Go to": "前往",
+  "Grid": "网格",
+  "Menu": "菜单"
  }
 }

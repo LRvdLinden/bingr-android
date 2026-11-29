@@ -21,18 +21,19 @@ enum class PlaylistKind(val raw: String) {
 }
 
 /**
- * Avatar van een profiel/bron: emoji op een kleurverloop (Netflix-stijl), of een getekend figuurtje
+ * Avatar van een profiel/bron: pictogram op een kleurverloop (Netflix-stijl; sinds build 197 geen emoji meer), of een getekend figuurtje
  * ([symbol] begint met "kid": res/drawable-nodpi/kid01.png … kid16.png, zie [avatarDrawable]).
  */
 @Serializable
-data class PlaylistAvatar(val symbol: String = "📺", val colorIndex: Int = 0) {
-    /** Getekend figuurtje (kid01…kid16) in plaats van een emoji */
+data class PlaylistAvatar(val symbol: String = "tv", val colorIndex: Int = 0) {
+    /** Getekend figuurtje (kid01…kid16) in plaats van een pictogram */
     val isIllustration: Boolean get() = symbol.startsWith("kid")
 
     companion object {
         /** Getekende figuurtjes (res/drawable-nodpi/kid01.png …), te kiezen als profielafbeelding. */
         val illustrations: List<String> = (1..16).map { String.format(java.util.Locale.ROOT, "kid%02d", it) }
-        val symbols = listOf("📺", "🌐", "⚽", "👑", "🔥", "🎬", "🍿", "⭐", "🎮", "🌙", "⚡", "❤️", "🎵", "🏆", "🐰", "🦁", "🚀", "🌈", "🎭", "🧸", "🦄", "🐼", "☕", "🎧")
+        /** Sleutels van de pictogrammen (zie [AvatarIcons]); een oud opgeslagen emoji-teken wordt bij het tonen omgezet. */
+        val symbols: List<String> get() = Build197Logic.Avatar.keys
         val palettes: List<Pair<Long, Long>> = listOf(
             0xFFE50914 to 0xFF7A0008, 0xFF2563EB to 0xFF1E1B4B, 0xFF10B981 to 0xFF064E3B, 0xFFF59E0B to 0xFF9A3412,
             0xFFA855F7 to 0xFF3B0764, 0xFFEC4899 to 0xFF831843, 0xFF14B8A6 to 0xFF0C4A6E, 0xFF64748B to 0xFF0F172A
@@ -216,6 +217,8 @@ data class EPGProgram(
     val end: Long,
     /** Build 178: terug te kijken volgens de server (Xtream has_archive); null = onbekend (dan de termijn van de zender) */
     val archive: Boolean? = null,
+    /** Build 197: afbeelding van het programma (XMLTV <icon src>), alleen een http(s)-adres; null = geen. Oude caches hebben hem niet (default null). */
+    val image: String? = null,
 ) {
     val id: String get() = "$channelID-${start / 1000}"
     /** Build 153: titel zoals de app hem toont (taal- en pipe-aanduidingen weg). */

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,8 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -200,12 +203,12 @@ fun GuideLogo(c: Channel, modifier: Modifier, fontSize: TextUnit = 11.sp, radius
 
 /** Stilstaand beeld van de zender (max. 30 min oud), anders het logo groot op een donker vlak. */
 @Composable
-private fun GuideStill(c: Channel, now: Long, modifier: Modifier, logoFraction: Float = 0.42f, framed: Boolean = true) {
+private fun GuideStill(c: Channel, now: Long, modifier: Modifier, logoFraction: Float = 0.42f, framed: Boolean = true, tint: Color = G_BOX) {
     val v = ChannelStills.version
     val key = guideStillKey(c)
     val f = remember(key, v, now / 60_000L) { ChannelStills.usable(key, now) }
     val at = remember(f, v) { f?.lastModified() ?: 0L }
-    Box(modifier.background(G_BOX), contentAlignment = Alignment.Center) {
+    Box(modifier.background(if (f != null) G_BOX else tint), contentAlignment = Alignment.Center) {
         if (f != null) {
             val ctx = LocalContext.current
             val req = remember(f, at) {
@@ -258,12 +261,13 @@ private fun GuideLiveSurface(modifier: Modifier) {
 
 /** Beeld van de zender: live als het voorbeeld van deze zender draait, anders het stilstaande beeld of het logo. */
 @Composable
-private fun GuidePicture(c: Channel, now: Long, modifier: Modifier, live: Boolean, logoFraction: Float = 0.42f, framed: Boolean = true) {
+private fun GuidePicture(c: Channel, now: Long, modifier: Modifier, live: Boolean, logoFraction: Float = 0.42f, framed: Boolean = true,
+                         tint: Color = G_BOX) {
     val here = live && ChannelPreview.channel?.id == c.id && ChannelPreview.player != null
-    Box(modifier.background(G_BOX)) {
+    Box(modifier.background(tint)) {
         if (here) GuideLiveSurface(Modifier.matchParentSize())
         // tot het eerste beeld er is: het stilstaande beeld of het logo eroverheen
-        if (!here || !ChannelPreview.playing) GuideStill(c, now, Modifier.matchParentSize(), logoFraction, framed)
+        if (!here || !ChannelPreview.playing) GuideStill(c, now, Modifier.matchParentSize(), logoFraction, framed, tint)
     }
 }
 
@@ -271,6 +275,17 @@ private fun GuidePicture(c: Channel, now: Long, modifier: Modifier, live: Boolea
 private fun GuideBadge(text: String, modifier: Modifier = Modifier, size: TextUnit = 11.sp) {
     Text(text, color = Color.White, fontSize = size, fontWeight = FontWeight.ExtraBold, maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape(4.dp)).background(Theme.red).padding(horizontal = 7.dp, vertical = 3.dp))
+}
+
+/** Build 197: klein "Nu"-chip (rode stip en het woord) op een programmategel; geen groot LIVE-blok. */
+@Composable
+private fun GuideNowChip(modifier: Modifier = Modifier) {
+    Row(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(Theme.red))
+        Spacer(Modifier.width(4.dp))
+        Text(L("Now"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
 }
 
 @Composable
@@ -282,14 +297,37 @@ private fun GuideRoundButton(icon: androidx.compose.ui.graphics.vector.ImageVect
     }
 }
 
-/** Dag kiezen (telefoon): alleen dagen met gids-info (build 166); gisteren en eerder alleen met terugkijken. */
+/**
+ * Build 197: dagenrij boven de gids (telefoon en tv). Alleen de gekozen dag is een gevulde (witte) pil, de andere dagen zijn
+ * gewone grijze tekst, dagen vóór vandaag iets donkerder. Gisteren, Vandaag en Morgen zijn alleen een woord, de rest is
+ * weekdag en datum op één regel ("ma 23 nov."). Horizontaal scrollbaar; de gekozen dag scrolt vanzelf in beeld.
+ */
 @Composable
-private fun GuideDayDialog(offsets: List<Int>, current: Int, now: Long, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    S2ActionDialog(L("Choose a day"), offsets.map { o ->
-        S2Action(guideDayLabel(o, now) + if (o == current) "  ✓" else "", if (o == 0) Icons.Default.Today else null, primary = o == current) {
-            onPick(o)
+internal fun GuideDayRow(offsets: List<Int>, selected: Int, now: Long, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+    val state = rememberLazyListState()
+    val at = offsets.indexOf(selected)
+    LaunchedEffect(at, offsets.size) { if (at >= 0) runCatching { state.scrollToItem((at - 2).coerceAtLeast(0)) } }
+    LazyRow(modifier, state = state, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        items(offsets.size, key = { offsets[it] }, contentType = { "day" }) { k ->
+            val o = offsets[k]
+            var focused by remember { mutableStateOf(false) }
+            val on = o == selected
+            val shape = RoundedCornerShape(50)
+            Text(guideDayLabel(o, now), fontSize = tsp(14), maxLines = 1,
+                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
+                color = when {
+                    on -> Color.Black
+                    Build197Logic.Days.isPast(o) -> Color(0xFF6E6E6E)
+                    else -> Theme.secondary
+                },
+                modifier = Modifier.onFocusChanged { focused = it.isFocused }
+                    .focusLift(1.06f) { onPick(o) }
+                    .clip(shape)
+                    .background(if (on) Color.White else Color.Transparent)
+                    .then(if (focused && AppState.isTV) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                    .padding(horizontal = 14.dp, vertical = 7.dp))
         }
-    }, onDismiss = onDismiss)
+    }
 }
 
 // MARK: telefoon
@@ -304,8 +342,7 @@ fun GuidePhone(
     query: String,
     onQuery: (String) -> Unit,
     groupTitle: String,
-    onGroups: () -> Unit,
-    onList: () -> Unit,
+    onMenu: () -> Unit,
     onPlay: (Channel) -> Unit,
 ) {
     // build 165: de gids is de startweergave van Live TV; terug werkt dus als op elk tabblad (geen BackHandler meer)
@@ -314,7 +351,6 @@ fun GuidePhone(
     var selID by rememberSaveable { mutableStateOf<String?>(null) }
     val sel = channels.firstOrNull { it.id == selID } ?: channels.firstOrNull()
     var dayOffset by rememberSaveable { mutableIntStateOf(0) }
-    var dayPicker by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     var program by remember { mutableStateOf<Pair<Channel, EPGProgram>?>(null) }
     // build 166: alleen dagen met gids-info voor de gekozen zender (vandaag altijd)
@@ -338,20 +374,15 @@ fun GuidePhone(
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
-        // kop: titel + groep, lijst (build 165: de bestaande wisselknop), groep kiezen, zoeken en dag kiezen
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+        // build 197: kop = ronde menuknop (categorie, weergave, radio, multiview) met ernaast de ronde zoekknop; daarnaast titel en groep
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(L("TV guide"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            GuideMenuButtons(onMenu = onMenu) { searchOpen = !searchOpen; if (!searchOpen) onQuery("") }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(L("TV guide"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(if (query.isNotEmpty()) L("All channels") else groupTitle, color = Theme.secondary, fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            S2LiveHeaderButton(L("List"), Icons.AutoMirrored.Filled.List, onClick = onList)
-            S2IconButton(Icons.Default.FilterList, L("Categories"), size = 20.dp, onClick = onGroups)
-            S2IconButton(Icons.Default.Search, L("Search"), size = 20.dp) {
-                searchOpen = !searchOpen; if (!searchOpen) onQuery("")
-            }
-            S2IconButton(Icons.Default.CalendarMonth, L("Choose a day"), size = 20.dp) { dayPicker = true }
         }
         if (searchOpen) {
             S2TextField(query, onQuery, L("Search channel or program"),
@@ -361,6 +392,9 @@ fun GuidePhone(
                     if (query.isNotEmpty()) S2IconButton(Icons.Default.Close, L("Clear search"), tint = Theme.secondary, size = 18.dp) { onQuery("") }
                 })
         }
+        // build 197: dagenrij (alleen de gekozen dag is een gevulde pil), horizontaal scrollbaar
+        GuideDayRow(phoneDays, Build166Logic.GuideDays.keep(dayOffset, phoneDays), now,
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) { dayOffset = it }
         Box(Modifier.fillMaxWidth().height(1.dp).background(G_LINE))
 
         if (sel == null) {
@@ -392,9 +426,6 @@ fun GuidePhone(
         }
     }
 
-    if (dayPicker && sel != null) {
-        GuideDayDialog(phoneDays, Build166Logic.GuideDays.keep(dayOffset, phoneDays), now, onPick = { dayOffset = it; dayPicker = false }, onDismiss = { dayPicker = false })
-    }
     program?.let { (c, p) -> ProgramSheet(c, p, onDismiss = { program = null }, fromGuide = true) }
 }
 
@@ -494,28 +525,43 @@ private fun GuidePhoneRow(c: Channel, p: EPGProgram, now: Long, onClick: () -> U
     val kind = Build164Logic.kind(p.start, p.end, now)
     val replay = kind == Build164Logic.Kind.PAST && guideReplay(c, p, now)
     val bell = kind == Build164Logic.Kind.FUTURE && Store.hasReminder(Reminders.idFor(c.id, p.start))
+    val tint = remember(c.displayName) { Color(Build197Logic.Tile.tint(c.displayName)) }
+    var failed by remember(p.image) { mutableStateOf(false) }
+    val img = p.image?.takeIf { !failed && it.isNotBlank() }
+    // build 197: een tegel met afbeelding bij elk programma dat er een heeft, en altijd bij wat nu loopt (zonder afbeelding
+    // het zenderlogo op een donkere tegel in de kleur van de zender); rustige rijen met een haarlijn, klokje bij terugkijken
+    val tile = kind == Build164Logic.Kind.NOW || img != null
     Column(Modifier.fillMaxWidth().focusLift(1f, onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().height(54.dp).background(if (kind == Build164Logic.Kind.NOW) G_NOW_ROW else Color.Transparent)) {
-            Box(Modifier.width(62.dp).fillMaxHeight().background(if (kind == Build164Logic.Kind.NOW) Theme.red else Color.Transparent),
-                contentAlignment = Alignment.Center) {
-                Text(if (kind == Build164Logic.Kind.NOW) L("NOW") else s2Time(p.start), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1, color = when (kind) {
-                        Build164Logic.Kind.NOW -> Theme.onAccent
-                        Build164Logic.Kind.PAST -> G_DIM
-                        Build164Logic.Kind.FUTURE -> Color.White
-                    })
+        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(s2Time(p.start), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(52.dp),
+                color = when (kind) {
+                    Build164Logic.Kind.NOW -> G_NOW_TITLE
+                    Build164Logic.Kind.PAST -> G_DIM
+                    Build164Logic.Kind.FUTURE -> Color.White
+                })
+            if (tile) {
+                Box(Modifier.width(104.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(tint)) {
+                    if (img == null) {
+                        GuideBareLogo(c, Modifier.align(Alignment.Center).fillMaxWidth(0.55f).aspectRatio(16f / 9f))
+                    } else {
+                        // lazy: alleen rijen in beeld laden hun afbeelding (LazyColumn), met Coil-cache
+                        AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop,
+                            onError = { failed = true }, modifier = Modifier.matchParentSize())
+                    }
+                    if (kind == Build164Logic.Kind.NOW) {
+                        GuideNowChip(Modifier.align(Alignment.TopStart).padding(4.dp))
+                        Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 5.dp, vertical = 5.dp)
+                            .clip(RoundedCornerShape(2.dp))) { ProgressBar(p.progress) }
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
             }
-            Row(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(p.displayTitle, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (kind == Build164Logic.Kind.NOW) FontWeight.Bold else FontWeight.Normal,
-                    color = when (kind) {
-                        Build164Logic.Kind.NOW -> G_NOW_TITLE
-                        Build164Logic.Kind.PAST -> G_DIM
-                        Build164Logic.Kind.FUTURE -> Color.White
-                    }, modifier = Modifier.weight(1f))
-                if (replay) Icon(Icons.Default.History, L("Watch from the start"), tint = Theme.secondary, modifier = Modifier.size(16.dp))
-                if (bell) Icon(Icons.Default.Notifications, L("Reminder set"), tint = Theme.secondary, modifier = Modifier.size(16.dp))
-            }
+            Text(p.displayTitle, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (kind == Build164Logic.Kind.NOW) FontWeight.Bold else FontWeight.Normal,
+                color = if (kind == Build164Logic.Kind.PAST) G_DIM else Color.White, modifier = Modifier.weight(1f))
+            if (replay) Icon(Icons.Default.History, L("Watch from the start"), tint = Theme.secondary, modifier = Modifier.padding(start = 6.dp).size(16.dp))
+            if (bell) Icon(Icons.Default.Notifications, L("Reminder set"), tint = Theme.secondary, modifier = Modifier.padding(start = 6.dp).size(16.dp))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1A1A1A)))
     }
@@ -537,8 +583,7 @@ fun GuideTV(
     query: String,
     onQuery: (String) -> Unit,
     groupTitle: String,
-    onGroups: () -> Unit,
-    onList: () -> Unit,
+    onMenu: () -> Unit,
     onPlay: (Channel) -> Unit,
 ) {
     // build 165: de gids is de startweergave van Live TV; terug werkt dus als op elk tabblad (geen BackHandler meer)
@@ -566,13 +611,10 @@ fun GuideTV(
     val colW = ((screenW - 2 * 36 - 5 * 12) / 6.3f).coerceIn(118f, 220f).dp
 
     Column(Modifier.fillMaxSize().background(Color.Black).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // build 197: ronde menuknop en ronde zoekknop, dan de dagenrij (gelijk aan Apple TV)
         Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Categorie: de gekozen naam met ▾; opent het menu met alle groepen
-            S2LiveHeaderButton((if (query.isNotEmpty()) L("All channels") else groupTitle) + " ▾", Icons.Default.FilterList,
-                onClick = onGroups)
-            // Zoeken: opent het bestaande zenderzoekveld
-            S2LiveHeaderButton(L("Search"), Icons.Default.Search) {
+            GuideMenuButtons(onMenu = onMenu) {
                 if (searchOpen && query.isEmpty()) searchOpen = false else searchOpen = true
             }
             if (searchOpen) {
@@ -586,23 +628,7 @@ fun GuideTV(
                     })
             }
             Box(Modifier.width(1.dp).height(24.dp).background(G_LINE))
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                offsets.forEach { o ->
-                    var focused by remember { mutableStateOf(false) }
-                    val on = o == day
-                    Text(guideDayLabel(o, now), fontSize = 14.sp, maxLines = 1,
-                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (on || focused) Color.Black else Theme.secondary,
-                        modifier = Modifier.onFocusChanged { focused = it.isFocused }
-                            .focusLift(1.08f) { dayOffset = o }
-                            .clip(RoundedCornerShape(50))
-                            .background(if (on) Color.White else if (focused) Color(0xFFE6E6E6) else Color(0xFF1C1C1C))
-                            .padding(horizontal = 16.dp, vertical = 8.dp))
-                }
-            }
-            // Lijst: de bestaande wisselknop naar de zenderlijst (met de zijkolom met categorieën)
-            S2LiveHeaderButton(L("List"), Icons.AutoMirrored.Filled.ViewList, onClick = onList)
+            GuideDayRow(offsets, day, now, Modifier.weight(1f).padding(vertical = 4.dp)) { dayOffset = it }
         }
         if (channels.isEmpty()) {
             Text(if (query.isNotEmpty()) L("No channels found.") else L("No channels."), color = Theme.secondary,
@@ -687,25 +713,37 @@ private fun GuideTVColumn(c: Channel, dayOffset: Int, now: Long, width: Dp, onPl
 @Composable
 private fun GuideTVLine(p: EPGProgram, dim: Boolean, replay: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusLift(1.04f, onClick = onClick)
-        .clip(RoundedCornerShape(6.dp)).background(if (focused) Color.White else Color.Transparent)
-        .padding(horizontal = 4.dp, vertical = 3.dp)) {
-        Text(s2Time(p.start), fontSize = 11.sp, maxLines = 1, modifier = Modifier.width(36.dp),
-            color = if (focused) Color.DarkGray else if (dim) G_DIM else Theme.secondary)
-        Text(p.displayTitle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (focused) Color.Black else if (dim) G_DIM else Color(0xFFE6E6E6), modifier = Modifier.weight(1f))
-        // build 178: terug te kijken = klokje
-        if (replay) Icon(Icons.Default.History, L("Watch from the start"), tint = if (focused) Color.DarkGray else Theme.secondary,
-            modifier = Modifier.size(12.dp).align(Alignment.CenterVertically))
+    Column(Modifier.fillMaxWidth()) {
+        Row(modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusLift(1.04f, onClick = onClick)
+            .clip(RoundedCornerShape(6.dp)).background(if (focused) Color.White else Color.Transparent)
+            .padding(horizontal = 4.dp, vertical = 5.dp)) {
+            Text(s2Time(p.start), fontSize = 11.sp, maxLines = 1, modifier = Modifier.width(36.dp),
+                color = if (focused) Color.DarkGray else if (dim) G_DIM else Theme.secondary)
+            Text(p.displayTitle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (focused) Color.Black else if (dim) G_DIM else Color(0xFFE6E6E6), modifier = Modifier.weight(1f))
+            // build 178: terug te kijken = klokje
+            if (replay) Icon(Icons.Default.History, L("Watch from the start"), tint = if (focused) Color.DarkGray else Theme.secondary,
+                modifier = Modifier.size(12.dp).align(Alignment.CenterVertically))
+        }
+        // build 197: rustiger rijen met een haarlijn
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(G_LINE))
     }
 }
 
+/**
+ * Build 197: de tegel van het programma dat nu loopt (of het eerste van een andere dag): afbeelding van het programma (16:9,
+ * afgeronde hoeken) met klein zenderlogo in de hoek, het Nu-chip en de voortgangsbalk; daaronder tijd en titel. Zonder
+ * afbeelding het stilstaande beeld van de zender, anders het zenderlogo op een donkere tegel in de kleur van de zender.
+ * Focus: witte rand; op vandaag speelt de zender na ±1 s live zonder geluid (dan verdwijnt de afbeelding).
+ */
 @Composable
 private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
-    // build 166: het beeld vult de bovenkant van rand tot rand (16:9), geen kader in een kader; focus = de standaard
-    // tv-lift en schaduw (focusLift)
+    val tint = remember(c.displayName) { Color(Build197Logic.Tile.tint(c.displayName)) }
+    val img = p?.image
+    var failed by remember(img) { mutableStateOf(false) }
+    val hasImage = !img.isNullOrBlank() && !failed
     Column(modifier.fillMaxWidth()
         .onFocusChanged {
             val was = focused
@@ -713,22 +751,30 @@ private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean,
             // ±1 s na de focus speelt de zender live (ChannelPreview wacht zelf tot de focus stilstaat); weg = stoppen
             if (live) { if (it.isFocused) ChannelPreview.focus(c) else if (was) ChannelPreview.blur(c) }
         }
-        .focusLift(1.08f, onClick = onClick)
-        .clip(shape).background(if (focused) Color(0xFF262626) else Color(0xFF161616))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            GuidePicture(c, now, Modifier.matchParentSize(), live = live && focused, logoFraction = 0.5f, framed = false)
-            if (live) GuideBadge(L("LIVE"), Modifier.align(Alignment.TopStart).padding(6.dp), size = 9.sp)
-            GuideStillAge(c, now, focused && live)
+        .focusLift(1.06f, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(tint)
+            .then(if (focused) Modifier.border(3.dp, Color.White, shape) else Modifier)) {
+            GuidePicture(c, now, Modifier.matchParentSize(), live = live && focused, logoFraction = 0.5f, framed = false, tint = tint)
+            val showLive = live && focused && ChannelPreview.channel?.id == c.id && ChannelPreview.playing
+            if (hasImage && !showLive) {
+                // lazy: Coil laadt pas als de tegel in beeld komt (LazyColumn/LazyRow), met geheugen- en schijfcache
+                AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop,
+                    onError = { failed = true }, modifier = Modifier.matchParentSize())
+                GuideLogo(c, Modifier.align(Alignment.TopEnd).padding(6.dp).width(34.dp).height(22.dp), fontSize = 7.sp, radius = 4.dp)
+            }
+            if (live && p != null) GuideNowChip(Modifier.align(Alignment.TopStart).padding(6.dp))
+            if (showLive || !hasImage) GuideStillAge(c, now, focused && live)
+            if (live && p != null) Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 7.dp)
+                .clip(RoundedCornerShape(2.dp))) { ProgressBar(p.progress) }
         }
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (p != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s2Time(p.start), color = G_NOW_TITLE, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(s2Time(p.start), color = if (live) G_NOW_TITLE else Theme.secondary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     Spacer(Modifier.width(6.dp))
                     Text(p.displayTitle, color = if (focused) Color.White else Color(0xFFE6E6E6), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (live) Box(Modifier.clip(RoundedCornerShape(2.dp))) { ProgressBar(p.progress) }
             } else {
                 Text(c.displayName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
@@ -751,6 +797,6 @@ private fun BoxScope.GuideStillAge(c: Channel, now: Long, liveFocused: Boolean) 
     val f = remember(c.id, v, now / 60_000L) { ChannelStills.usable(guideStillKey(c), now) } ?: return
     val at = remember(f, v) { f.lastModified() }
     Text(s2Time(at), color = Theme.secondary, fontSize = 9.sp, maxLines = 1,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(4.dp))
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp).clip(RoundedCornerShape(4.dp))
             .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 2.dp))
 }

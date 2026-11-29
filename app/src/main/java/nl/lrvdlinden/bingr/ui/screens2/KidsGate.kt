@@ -123,7 +123,7 @@ private fun KidsGatePad(onCancel: () -> Unit, onPass: () -> Unit) {
 
     fun tap(k: String) {
         when (k) {
-            "⌫" -> { if (input.isNotEmpty()) input = input.dropLast(1); return }
+            "DEL" -> { if (input.isNotEmpty()) input = input.dropLast(1); return }
             "OK" -> { if (input.isNotEmpty()) check(force = true); return }
         }
         if (input.length >= Build140Logic.Gate.MAX_DIGITS) return
@@ -148,7 +148,7 @@ private fun KidsGatePad(onCancel: () -> Unit, onPass: () -> Unit) {
                     when (code) {
                         in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> { tap("${code - AndroidKeyEvent.KEYCODE_0}"); true }
                         in AndroidKeyEvent.KEYCODE_NUMPAD_0..AndroidKeyEvent.KEYCODE_NUMPAD_9 -> { tap("${code - AndroidKeyEvent.KEYCODE_NUMPAD_0}"); true }
-                        AndroidKeyEvent.KEYCODE_DEL -> { tap("⌫"); true }
+                        AndroidKeyEvent.KEYCODE_DEL -> { tap("DEL"); true }
                         AndroidKeyEvent.KEYCODE_NUMPAD_ENTER -> { tap("OK"); true }
                         else -> false
                     }
@@ -182,12 +182,12 @@ private fun KidsGatePad(onCancel: () -> Unit, onPass: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 if (tv) {
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫").forEach { k ->
+                        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "DEL").forEach { k ->
                             PinKey(k, key, if (k == "1") first else null) { tap(k) }
                         }
                     }
                 } else {
-                    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", ""))
+                    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("DEL", "0", ""))
                     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                         rows.forEach { r ->
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {

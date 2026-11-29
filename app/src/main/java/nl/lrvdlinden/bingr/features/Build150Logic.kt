@@ -27,7 +27,7 @@ object Build150Logic {
      */
     object Pipes {
         /** Alle pipe-varianten (de eerste is de gewone). */
-        const val CHARS = "|¦│┃｜‖∣丨┆┇┊┋╎╏︱︳⏐⎮▏▕ǀ׀⼁║❘❙❚⎸⎹╽╿"
+        const val CHARS = "|¦│┃｜‖∣丨┆┇┊┋╎╏︱︳⏐⎮▏▕ǀ׀⼁║❘❙❚⎸⎹╽╿"  // emoji-ok: lookalike-streepjes die juist uit namen worden gehaald
         /** Hooguit zoveel tekens tussen twee pipes. */
         const val MAX = 25
 
@@ -67,7 +67,7 @@ object Build150Logic {
 
     object CategoryName {
         /** Scheidingstekens (altijd). `-` en `/` alleen met een spatie ernaast of aan de rand ("Sci-Fi", "AC/DC" blijven). */
-        private const val SEPS = "|¦│:–—•·★»«[](){}"
+        private const val SEPS = "|¦│:–—•·★»«[](){}"  // emoji-ok: scheidingstekens die uit namen worden gehaald
         private fun isSepChar(c: Char) = SEPS.indexOf(c) >= 0
         private fun isSpace(c: Char) = c == ' ' || c == '\t' || c == ' ' || c == '\n' || c == '\r'
 

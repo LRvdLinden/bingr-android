@@ -69,23 +69,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private const val S2_FAV_KEY = "★"
-private const val S2_RECENT_KEY = "◷"
+/** Build 197: sleutels van de ingebouwde groepen zijn gewone tekens; er staat nooit meer een symbool of emoji in beeld. */
+private const val S2_FAV_KEY = "@fav"
+private const val S2_RECENT_KEY = "@recent"
 private const val S2_ALL_KEY = "*"
-private const val S2_EVENTS_KEY = "⚑"
+private const val S2_EVENTS_KEY = "@events"
 /** Build 171: radiozenders */
-private const val S2_RADIO_KEY = "♫"
+private const val S2_RADIO_KEY = "@radio"
 /** Collectie als groep: voorvoegsel + id */
-private const val S2_COLLECTION_PREFIX = "▣"
+private const val S2_COLLECTION_PREFIX = "@col:"
 
 private fun s2LiveGroupTitle(g: String): String = when {
-    g == S2_FAV_KEY -> "★ " + L("Favorites")
-    g == S2_RECENT_KEY -> "◷ " + L("Recent")
-    g == Build194Logic.GROUP_KEY -> "\u27F2 " + L("Catch-up")
+    g == S2_FAV_KEY -> L("Favorites")
+    g == S2_RECENT_KEY -> L("Recent")
+    g == Build194Logic.GROUP_KEY -> L("Catch-up")
     g == S2_ALL_KEY -> L("All channels")
-    g == S2_EVENTS_KEY -> "⚑ " + L("Events")
-    g == S2_RADIO_KEY -> "♫ " + L("Radio")
-    g.startsWith(S2_COLLECTION_PREFIX) -> "▣ " + (Collections.byID(g.removePrefix(S2_COLLECTION_PREFIX))?.name ?: "")
+    g == S2_EVENTS_KEY -> L("Events")
+    g == S2_RADIO_KEY -> L("Radio")
+    g.startsWith(S2_COLLECTION_PREFIX) -> (Collections.byID(g.removePrefix(S2_COLLECTION_PREFIX))?.name ?: "")
     else -> ContentLanguage.categoryTitle(g)
 }
 
@@ -118,7 +119,7 @@ fun LiveTVScreen() {
     // Lijst/Tv-gids wisselt alleen zolang je in Live TV bent: bewust geen rememberSaveable (die bewaart de keuze per
     // tabblad), dus terug naar dit tabblad = weer de gids. Draaien maakt de activity niet opnieuw (configChanges).
     var gridMode by remember { mutableStateOf(!(Screenshots.isActive && Screenshots.screen == "live")) }
-    var groupPicker by remember { mutableStateOf(false) }
+    var liveMenu by remember { mutableStateOf(false) }   // build 197: menu van de gids (categorie, weergave, radio, multiview)
     var filter by rememberSaveable { mutableStateOf("") }
     var guideFor by remember { mutableStateOf<Channel?>(null) }
     var program by remember { mutableStateOf<Pair<Channel, EPGProgram>?>(null) }
@@ -223,7 +224,7 @@ fun LiveTVScreen() {
     // build 164: tv-gids op de telefoon in NL-Ziet-stijl (live vak, zenderstrook, programmalijst) over het hele scherm
     if (gridMode && !tv) {
         GuidePhone(visible, query = filter, onQuery = { filter = it }, groupTitle = s2LiveGroupTitle(current),
-            onGroups = { groupPicker = true }, onList = { gridMode = false }, onPlay = { play(it) })
+            onMenu = { liveMenu = true }, onPlay = { play(it) })
     } else Column(Modifier.fillMaxSize().background(Theme.bg).then(if (tv) Modifier else Modifier.statusBarsPadding())) {
         // kop: titel + tv-gids/lijst + multiview
         Row(Modifier.fillMaxWidth().padding(horizontal = Theme.edge - 4.dp, vertical = tvs(8)),
@@ -271,7 +272,7 @@ fun LiveTVScreen() {
             // build 164: dagbalk en zenderkolommen met live beeld op de NU-kaart; build 166: over de hele breedte, de
             // categorieën in het menu van de knop Categorie (de zijkolom alleen nog in de lijstweergave)
             GuideTV(visible, query = filter, onQuery = { filter = it }, groupTitle = s2LiveGroupTitle(current),
-                onGroups = { groupPicker = true }, onList = { gridMode = false }, onPlay = { play(it) })
+                onMenu = { liveMenu = true }, onPlay = { play(it) })
         } else if (tv) {
             Row(Modifier.fillMaxSize().padding(start = Theme.edge)) {
                 LazyColumn(Modifier.width(280.dp).fillMaxHeight(), contentPadding = PaddingValues(vertical = 12.dp),
@@ -284,7 +285,7 @@ fun LiveTVScreen() {
                             plain = false, leading = { Icon(Icons.Default.Search, null, tint = Theme.secondary) })
                     }
                     if (searching) item {
-                        S2TVGroupItem("✕  " + L("Clear search"), selected = false) { filter = "" }
+                        S2TVGroupItem(L("Clear search"), selected = false) { filter = "" }
                     }
                     item { Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.12f))) }
                     items(groups) { g -> S2TVGroupItem(s2LiveGroupTitle(g), g == current && !searching) { pickGroup(g) } }
@@ -344,12 +345,15 @@ fun LiveTVScreen() {
     if (allCategories) {
         LiveCategoriesScreen(mergedGroups, lib.channels, onPick = { pickGroup(it) }, onDismiss = { allCategories = false })
     }
-    if (groupPicker) {
-        S2ActionDialog(L("Categories"), listOf(S2Action("▦ " + L("All categories")) { groupPicker = false; allCategories = true }) + groups.map { g ->
-            S2Action(s2LiveGroupTitle(g) + if (g == current && !searching) "  ✓" else "", primary = g == current && !searching) {
-                pickGroup(g); groupPicker = false
-            }
-        }, onDismiss = { groupPicker = false })
+    // build 197: het menu van de gids: Categorie (submenu met dezelfde lijst als de vroegere kiezer), Weergave, Ga naar
+    if (liveMenu) {
+        GuideMenuDialog(
+            groupsIn = groups, current = current, searching = searching, titleOf = { s2LiveGroupTitle(it) }, grid = gridMode,
+            hasRadio = hasRadio, multiviewEnabled = lib.channels.isNotEmpty(),
+            onPickGroup = { pickGroup(it) }, onAllCategories = { allCategories = true },
+            onGrid = { gridMode = it }, onRadio = { pickGroup(S2_RADIO_KEY) },
+            onMultiview = { AppState.openMultiview(visible.take(1), visible) },
+            onDismiss = { liveMenu = false })
     }
     program?.let { (c, p) -> ProgramSheet(c, p, onDismiss = { program = null }) }
 }

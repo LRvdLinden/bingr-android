@@ -365,7 +365,7 @@ fun CategoriesScreen(initial: Filter, asTab: Boolean = false, onClose: () -> Uni
         if (chips.isNotEmpty() || pinned.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(horizontal = Theme.edge), horizontalArrangement = Arrangement.spacedBy(tvs(8))) {
                 item { Pill(L("All"), chip == null) { chip = null } }
-                item { Pill("★ " + L("Favorite categories"), chip == CATS_PINNED) { chip = CATS_PINNED } }
+                item { Pill(L("Favorite categories"), chip == CATS_PINNED) { chip = CATS_PINNED } }
                 items(chips) { c -> Pill(c, chip == c) { chip = c } }
             }
             Spacer(Modifier.height(tvs(8)))
@@ -395,8 +395,8 @@ fun CategoriesScreen(initial: Filter, asTab: Boolean = false, onClose: () -> Uni
             if (server.isNotEmpty()) {
                 item(key = "h-server", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(L("From your server")) }
                 items(server, key = { "s|" + it.first }) { (name, m) ->
-                    CategoryTile((if (isPinned(name, m)) "★ " else "") + ContentLanguage.categoryTitle(name), m.count(kind), m.posters(kind),
-                        Genres.serverColors(name), chips = Build150Logic.Merge.chips(m.tags), onLongClick = { menuFor = name to m }) {
+                    CategoryTile(ContentLanguage.categoryTitle(name), m.count(kind), m.posters(kind),
+                        Genres.serverColors(name), chips = Build150Logic.Merge.chips(m.tags), pinned = isPinned(name, m), onLongClick = { menuFor = name to m }) {
                         ScreensNav.push(ScreenEntry.CategoryPage(CategoryRef(null, name), kind))
                     }
                 }
@@ -420,7 +420,7 @@ fun CategoriesScreen(initial: Filter, asTab: Boolean = false, onClose: () -> Uni
 }
 
 /** Build 171: chip "Favoriete categorieën". */
-private const val CATS_PINNED = "\u2605pinned"
+private const val CATS_PINNED = "@pinned"
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -464,7 +464,7 @@ private fun Pill(label: String, selected: Boolean, focus: androidx.compose.ui.fo
 @Composable
 private fun CategoryTile(
     title: String, count: Int, posters: List<String>, colors: List<Color>,
-    modifier: Modifier = Modifier.fillMaxWidth(), compact: Boolean = false, chips: String = "", onLongClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier.fillMaxWidth(), compact: Boolean = false, chips: String = "", pinned: Boolean = false, onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -498,10 +498,14 @@ private fun CategoryTile(
             )
         )
         Column(Modifier.align(Alignment.BottomStart).zIndex(11f).padding(tvs(if (compact) 10 else 12))) {
-            Text(
-                title, color = Color.White, fontSize = tsp(if (compact) 15 else 17), fontWeight = FontWeight.Black, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, lineHeight = tsp(if (compact) 17 else 19), modifier = Modifier.fillMaxWidth(0.62f)
-            )
+            Row(Modifier.fillMaxWidth(0.62f), verticalAlignment = Alignment.CenterVertically) {
+                // build 197: vastgezette categorie met een echt pictogram (voorheen een ster-teken in de titel)
+                if (pinned) Icon(Icons.Default.PushPin, null, tint = Color.White, modifier = Modifier.padding(end = tvs(4)).size(tvs(if (compact) 14 else 16)))
+                Text(
+                    title, color = Color.White, fontSize = tsp(if (compact) 15 else 17), fontWeight = FontWeight.Black, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, lineHeight = tsp(if (compact) 17 else 19), modifier = Modifier.weight(1f, fill = false)
+                )
+            }
             // build 150: talen van de samengevoegde bronnen als labels ("NL · Multi")
             Text(countText(count) + (if (chips.isNotEmpty()) "  ·  $chips" else ""), color = Color.White.copy(alpha = 0.8f),
                 fontSize = tsp(if (compact) 11 else 12), fontWeight = FontWeight.Medium, maxLines = 1)

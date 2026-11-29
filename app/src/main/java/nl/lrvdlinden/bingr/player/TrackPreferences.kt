@@ -112,38 +112,11 @@ object TrackPreferences {
         return n.replaceFirstChar { if (it.isLowerCase()) it.titlecase(loc) else it.toString() }
     }
 
-    private val region: Map<String, String> = mapOf(
-        "en" to "GB", "nl" to "NL", "de" to "DE", "fr" to "FR", "es" to "ES", "it" to "IT", "pt" to "PT", "tr" to "TR", "ar" to "SA",
-        "pl" to "PL", "zh" to "CN", "ja" to "JP", "ko" to "KR", "ru" to "RU", "uk" to "UA", "hi" to "IN", "sv" to "SE", "da" to "DK",
-        "no" to "NO", "nb" to "NO", "fi" to "FI", "el" to "GR", "he" to "IL", "hu" to "HU", "cs" to "CZ", "ro" to "RO", "bg" to "BG",
-        "hr" to "HR", "sr" to "RS", "fa" to "IR", "ur" to "PK", "th" to "TH", "vi" to "VN", "id" to "ID", "ms" to "MY", "ta" to "LK",
-        "pa" to "IN", "bn" to "BD", "sq" to "AL", "ku" to "IQ", "so" to "SO", "sk" to "SK", "sl" to "SI", "et" to "EE", "lv" to "LV",
-        "lt" to "LT", "is" to "IS", "ga" to "IE", "ca" to "AD", "eu" to "ES", "gl" to "ES", "tl" to "PH", "mk" to "MK", "bs" to "BA",
-        "ka" to "GE", "hy" to "AM", "az" to "AZ", "kk" to "KZ", "mn" to "MN", "ne" to "NP", "si" to "LK", "af" to "ZA", "sw" to "KE",
-    )
-
-    /** Vlag-emoji voor een taal of OpenSubtitles-code ("nl", "pt-BR", "zh-CN", "eng" …). */
-    fun flag(code: String): String {
-        val c = code.lowercase().replace("_", "-")
-        val parts = c.split("-").filter { it.isNotEmpty() }
-        var base = parts.firstOrNull() ?: c
-        if (base.length == 3) languages.firstOrNull { base in it.second }?.let { base = it.first }
-        // regio uit de code zelf (pt-BR, zh-TW, en-US)
-        if (parts.size > 1 && parts[1].length == 2 && parts[1].all { it in 'a'..'z' }) return emoji(parts[1])
-        return region[base]?.let { emoji(it) } ?: "🌐"
-    }
-
-    private fun emoji(region: String): String {
-        val sb = StringBuilder()
-        for (ch in region.uppercase()) {
-            if (ch !in 'A'..'Z') return "🌐"
-            sb.appendCodePoint(0x1F1E6 + (ch - 'A'))
-        }
-        return sb.toString()
-    }
-
-    /** "🇳🇱 Nederlands" voor keuzelijsten. */
-    fun label(code: String): String = "${flag(code)} ${name(code)}"
+    /**
+     * Build 197: geen vlag-emoji meer. De taal staat als naam in de lijst; een landkeuze is hier nooit aan de orde,
+     * want een taal is geen land.
+     */
+    fun label(code: String): String = name(code)
 
     /** Talen alfabetisch op naam. */
     val sortedCodes: List<String>

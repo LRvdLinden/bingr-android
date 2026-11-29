@@ -1289,7 +1289,7 @@ object StateSync {
         val deleted = o.jB("deleted") == true
         val img = o["image"] as? JsonObject
         val url = img.jS("url")?.takeIf { it.isNotBlank() }
-        val av = if (img != null && url == null) ProfileSync.avatar(img, false, PlaylistAvatar("⭐", 0)) else PlaylistAvatar("⭐", 0)
+        val av = if (img != null && url == null) ProfileSync.avatar(img, false, PlaylistAvatar("star", 0)) else PlaylistAvatar("star", 0)
         val items = (o["items"] as? JsonArray)?.mapNotNull { e ->
             val r = e as? JsonObject ?: return@mapNotNull null
             val t = r.jS("type")?.lowercase() ?: return@mapNotNull null
@@ -1323,7 +1323,6 @@ object StateSync {
         m["image"] = c.image.url?.let { JsonObject(mapOf("url" to JsonPrimitive(it))) } ?: JsonObject(buildMap {
             put("symbol", JsonPrimitive(AvatarMap.toShared(c.image.symbol)))
             put("colorIndex", JsonPrimitive(c.image.colorIndex))
-            if (!c.image.avatar.isIllustration) put("emoji", JsonPrimitive(c.image.symbol))
         })
         m["kind"] = JsonPrimitive(c.kind)
         // build 128: `sid` = server van het item (collecties over alle servers)

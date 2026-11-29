@@ -476,18 +476,17 @@ object ProfileSync {
         return when (e) {
             is JsonObject -> {
                 val sym = (e.jS("symbol") ?: e.jS("figure"))?.takeIf { it.isNotBlank() }
-                // gedeeld formaat = iOS-symboolnaam; "emoji" is de exacte Android-keuze (alleen als die nog bij het symbool past)
-                val emoji = e.jS("emoji")?.takeIf { it.isNotBlank() && sym != null && AvatarMap.toShared(it) == sym }
+                // gedeeld formaat = iOS-symboolnaam (of kidNN); een oud "emoji"-veld wordt alleen nog omgezet naar een symbool
                 val symbol = when {
-                    sym == null -> e.jS("emoji")?.takeIf { it.isNotBlank() } ?: fallback.symbol
+                    sym == null -> e.jS("emoji")?.takeIf { it.isNotBlank() }?.let { AvatarIcons.canonical(it) } ?: fallback.symbol
                     sym.startsWith("kid") -> sym
-                    emoji != null -> emoji
-                    else -> AvatarMap.toEmoji(sym) ?: (if (sym in PlaylistAvatar.symbols) sym else fallback.symbol)
+                    sym in AvatarIcons.keys -> sym
+                    else -> fallback.symbol
                 }
                 val color = (e.jI("colorIndex") ?: e.jI("color") ?: fallback.colorIndex).let { ((it % palettes) + palettes) % palettes }
                 PlaylistAvatar(symbol, color)
             }
-            is JsonPrimitive -> if (e is JsonNull || e.content.isBlank()) fallback else fallback.copy(symbol = AvatarMap.toEmoji(e.content) ?: e.content)
+            is JsonPrimitive -> if (e is JsonNull || e.content.isBlank()) fallback else fallback.copy(symbol = AvatarIcons.canonical(e.content))
             else -> fallback
         }
     }
@@ -510,10 +509,9 @@ object ProfileSync {
                 "updatedAt" to JsonPrimitive(upd),
                 "id" to JsonPrimitive(p.id),
                 "name" to JsonPrimitive(p.name),
-                // alleen emoji/figuur + kleur; een eigen foto gaat nooit mee
+                // alleen symbool/figuur + kleur; een eigen foto gaat nooit mee
                 "avatar" to buildJsonObject {
                     put("symbol", AvatarMap.toShared(p.avatar.symbol)); put("colorIndex", p.avatar.colorIndex)
-                    if (!p.avatar.isIllustration) put("emoji", p.avatar.symbol)
                 },
                 "kids" to JsonPrimitive(p.kids),
                 "ageLimit" to (p.ageLimit?.let { JsonPrimitive(it) } ?: JsonNull),
@@ -603,24 +601,11 @@ object ProfileSync {
 }
 
 /**
- * Profielicoon tussen platforms: de server bewaart de iOS-symboolnaam (SF Symbol) of kidNN;
- * Android toont emoji. Beide kanten gebruiken dezelfde kleurindex.
+ * Profielicoon tussen platforms: de server bewaart de iOS-symboolnaam (SF Symbol) of kidNN; Android toont daarvoor
+ * een Material-pictogram ([AvatarIcons], sleutels = dezelfde symboolnamen). Sinds build 197 gaat er geen emoji-teken
+ * meer naar de server; een emoji uit een oud profiel wordt bij het lezen omgezet.
  */
 internal object AvatarMap {
-    private val sfToEmoji = linkedMapOf(
-        "tv" to "📺", "globe" to "🌐", "sportscourt" to "⚽", "crown" to "👑", "flame" to "🔥", "film" to "🎬",
-        "popcorn" to "🍿", "star" to "⭐", "gamecontroller" to "🎮", "moon.stars" to "🌙", "bolt" to "⚡", "heart" to "❤️",
-        "waveform.path.ecg" to "🎧", "hare" to "🐰", "forward" to "🚀", "sparkle" to "🌈", "link" to "🔗",
-        "bubble.left" to "💬", "wifi" to "📶", "umbrella" to "☂️", "play" to "▶️", "book.closed" to "📕",
-        "person" to "🧸", "paintbrush" to "🎭",
-    )
-    private val emojiToSf: Map<String, String> = sfToEmoji.entries.associate { (k, v) -> v to k } + mapOf(
-        "🎵" to "waveform.path.ecg", "🏆" to "crown", "🦁" to "hare", "🦄" to "sparkle", "🐼" to "hare", "☕" to "heart",
-    )
-    fun toEmoji(sf: String): String? = sfToEmoji[sf]
-    fun toShared(symbol: String): String = when {
-        symbol.startsWith("kid") -> symbol
-        symbol in sfToEmoji -> symbol
-        else -> emojiToSf[symbol] ?: "tv"
-    }
+    /** Sleutel voor het gedeelde formaat (symboolnaam of kidNN); onbekend of een oud emoji-teken wordt omgezet. */
+    fun toShared(symbol: String): String = AvatarIcons.canonical(symbol)
 }
