@@ -16,11 +16,11 @@ private data class E(val id: String, val s: Int, val n: Int)
 fun main() {
     val B = Build199Logic
     // route
-    eq("serie en aflevering: afspelen", B.route(true, true, false), B.Route.PLAY)
-    eq("geen aflevering: seriepagina", B.route(true, false, false), B.Route.OPEN)
-    eq("geen serie: seriepagina", B.route(false, true, false), B.Route.OPEN)
-    eq("leeftijdsgrens: seriepagina (classificatie)", B.route(true, true, true), B.Route.OPEN)
-    eq("niets: seriepagina, nooit stil niets", B.route(false, false, false), B.Route.OPEN)
+    eq("serie en aflevering: afspelen", B.route(true, true, false), Build199Logic.Route.PLAY)
+    eq("geen aflevering: seriepagina", B.route(true, false, false), Build199Logic.Route.OPEN)
+    eq("geen serie: seriepagina", B.route(false, true, false), Build199Logic.Route.OPEN)
+    eq("leeftijdsgrens: seriepagina (classificatie)", B.route(true, true, true), Build199Logic.Route.OPEN)
+    eq("niets: seriepagina, nooit stil niets", B.route(false, false, false), Build199Logic.Route.OPEN)
     // aflevering zoeken
     val eps = listOf(E("a", 1, 1), E("b", 1, 2), E("c", 2, 1), E("d", 2, 1))
     eq("zoek op seizoen en nummer", B.find(eps, 2, 1, { it.s }, { it.n })?.id, "c")
