@@ -677,7 +677,8 @@ private fun CategoryPoster(t: DetailTarget) {
         val pid = Playlists.source?.id
         val actions = buildList {
             if (t is DetailTarget.MovieT && Store.activeProfile?.effectiveAgeLimit == null) {
-                add(S2Action(L("Play"), Icons.Default.PlayArrow, primary = true) { AppState.play(Playables.movie(t.movie, Trakt.imdb(t.movie))) })
+                // build 199: titel van een andere server die nog niet geladen is: via de detailpagina (laadt hem van zijn server)
+                add(S2Action(L("Play"), Icons.Default.PlayArrow, primary = true) { if (AllServers.needsLoad(t)) ScreensNav.detail(t) else AppState.play(Playables.movie(t.movie, Trakt.imdb(t.movie))) })
             }
             add(S2Action(L("More info"), Icons.Default.Info) { ScreensNav.detail(t) })
             if (t is DetailTarget.MovieT) {

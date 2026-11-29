@@ -4,20 +4,35 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per build, ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
-## Versie 1.1.3 · Build 198
+## Versie 1.1.3 · Build 199
 _29 november 2026_
 
-### Alle apps, de website en de server
+### Android en Android TV
 
-**Verbeterd**
+**Opgelost**
 
-- Intro overslaan: Bingr vraagt naast TheIntroDB nu ook introdb.app als de intro-tijden van een aflevering daar ontbreken (bijvoorbeeld bij nieuwere series).
+- Mijn lijst: een film of serie van een andere server dan de open server wordt bij Afspelen in het menu nu eerst van zijn eigen server geladen, in plaats van dat er niets gebeurt.
+
+### Android, Android TV, Windows en Website
+
+**Opgelost**
+
+- Verder kijken: een tegel "Nieuwe aflevering" speelt nu altijd de nieuwe aflevering af, vanaf het begin en via de server waar de serie vandaan komt, zonder van server te wisselen. Lukt dat niet, dan opent de seriepagina in plaats van dat er niets gebeurt. Op het web opende de tegel alleen de seriepagina; nu start de aflevering meteen.
+
+## Versie 1.1.3 · Build 198
+_29 november 2026_
 
 ### tvOS, Android, Android TV, Windows en Website
 
 **Verbeterd**
 
 - Live TV-gids, weergave Nu: heeft de gids zelf geen afbeelding bij een programma, dan toont Bingr een passende afbeelding van de serie of film (nooit bij nieuws, weer en sport). Het Nu-programma wordt elke minuut bijgewerkt.
+
+### Server
+
+**Verbeterd**
+
+- Intro overslaan: Bingr vraagt naast TheIntroDB nu ook introdb.app als de intro-tijden van een aflevering daar ontbreken (bijvoorbeeld bij nieuwere series).
 
 ## Versie 1.1.3 · Build 197
 _29 november 2026_
