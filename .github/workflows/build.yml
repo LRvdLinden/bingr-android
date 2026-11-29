@@ -485,6 +485,7 @@ jobs:
           if [ -z "$C" ] || [ -z "$J" ]; then echo "::error::kotlinx-serialization 1.7.3 niet in de Gradle-cache"; exit 1; fi
           "$KH/bin/kotlinc" -Xplugin="$KH/lib/kotlinx-serialization-compiler-plugin.jar" -cp "$C:$J" app/src/main/java/nl/lrvdlinden/bingr/core/Models.kt \
             app/src/main/java/nl/lrvdlinden/bingr/features/CatalogFiles.kt \
+            app/src/main/java/nl/lrvdlinden/bingr/features/Build197Logic.kt \
             app/src/main/java/nl/lrvdlinden/bingr/features/Build141Feedback.kt tools/test/StressStubs.kt tools/test/ProfileOpenStressTest.kt \
             -d "$RUNNER_TEMP/stress-classes" 2>&1 | grep -v '^warning' || true
           CP="$RUNNER_TEMP/stress-classes:$C:$J:$KH/lib/kotlin-stdlib.jar"
