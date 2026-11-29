@@ -61,8 +61,9 @@ object Watched {
      * gebeurtenis: een toevoeging (in `watched`) = gezien, een verwijdering (`removed.watched`) = niet gezien. Een sleutel in
      * de set waarvan de tijd nog niet vastligt, is net hier toegevoegd (= de nieuwste).
      */
-    private fun localDecide(cands: List<String>): Boolean {
+    private fun localDecide(candidates: List<String>): Boolean {
         val lw = Store.localWatched
+        val cands = Build200Logic.expandYear(candidates, yearIndex(lw))   // build 200: ook over een ontbrekend jaar (andere server)
         var any = false
         for (k in cands) if (k in lw) { any = true; break }
         if (!any) return false
@@ -71,6 +72,14 @@ object Watched {
         val wm = HashMap<String, Long>()
         for (k in cands) if (k in lw) wm[k] = present[k] ?: Long.MAX_VALUE
         return W.latest(wm, removed, cands)
+    }
+
+    // build 200: index van opgeslagen titelsleutels met jaar, opnieuw gebouwd zodra de set verandert
+    @Volatile private var idxSet: Set<String>? = null
+    @Volatile private var idxMap: Map<String, List<String>> = emptyMap()
+    private fun yearIndex(lw: Set<String>): Map<String, List<String>> {
+        if (lw !== idxSet) { idxMap = Build200Logic.yearIndex(lw); idxSet = lw }
+        return idxMap
     }
 
     fun isWatched(m: Movie, imdb: String?): Boolean {
@@ -110,14 +119,26 @@ object Watched {
         return out
     }
 
+    /**
+     * Build 200: alleen bekeken als alle reguliere afleveringen die nu bestaan bekeken zijn. De bewaarde `w:s:` (of Trakt)
+     * telt alleen zolang er geen bekende onbekeken reguliere aflevering is; een nieuwe aflevering haalt het vinkje weg.
+     */
     fun isSeriesWatched(s: Series, imdb: String? = Trakt.imdb(s)): Boolean {
         val forms = showForms(s, imdb)
-        if (localDecide(forms.map { "w:s:$it" })) return true
-        if (traktOn) {
+        var stored = localDecide(forms.map { "w:s:$it" })
+        if (!stored && traktOn) {
             val aired = Trakt.aired; val t = Trakt.showEpisodes
-            for (f in forms) { val a = aired[f] ?: continue; if (a > 0 && (t[f]?.count { !it.startsWith("0-") } ?: 0) >= a) return true }
+            for (f in forms) { val a = aired[f] ?: continue; if (a > 0 && (t[f]?.count { !it.startsWith("0-") } ?: 0) >= a) { stored = true; break } }
         }
-        return false
+        if (!stored) return false
+        val eps = NewEpisodes.known(s)
+        if (eps.isEmpty()) return true
+        val done = episodeSet(s, imdb)
+        val byEp = HashMap<Pair<Int, Int>, Episode>()
+        for (e in eps) byEp.putIfAbsent(e.season to e.number, e)
+        return Build200Logic.seriesWatched(true, byEp.keys.toList()) { sn, n ->
+            "$sn-$n" in done || byEp[sn to n]?.let { isWatched(it, imdb) } == true
+        }
     }
 
     /** Aflevering van een andere server (Verder kijken): op titel/jaar/tmdb van de serie. */
