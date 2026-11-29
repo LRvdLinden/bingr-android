@@ -69,23 +69,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private const val S2_FAV_KEY = "★"
-private const val S2_RECENT_KEY = "◷"
+/** Build 197: sleutels van de ingebouwde groepen zijn gewone tekens; er staat nooit meer een symbool of emoji in beeld. */
+private const val S2_FAV_KEY = "@fav"
+private const val S2_RECENT_KEY = "@recent"
 private const val S2_ALL_KEY = "*"
-private const val S2_EVENTS_KEY = "⚑"
+private const val S2_EVENTS_KEY = "@events"
 /** Build 171: radiozenders */
-private const val S2_RADIO_KEY = "♫"
+private const val S2_RADIO_KEY = "@radio"
 /** Collectie als groep: voorvoegsel + id */
-private const val S2_COLLECTION_PREFIX = "▣"
+private const val S2_COLLECTION_PREFIX = "@col:"
 
 private fun s2LiveGroupTitle(g: String): String = when {
-    g == S2_FAV_KEY -> "★ " + L("Favorites")
-    g == S2_RECENT_KEY -> "◷ " + L("Recent")
-    g == Build194Logic.GROUP_KEY -> "\u27F2 " + L("Catch-up")
+    g == S2_FAV_KEY -> L("Favorites")
+    g == S2_RECENT_KEY -> L("Recent")
+    g == Build194Logic.GROUP_KEY -> L("Catch-up")
     g == S2_ALL_KEY -> L("All channels")
-    g == S2_EVENTS_KEY -> "⚑ " + L("Events")
-    g == S2_RADIO_KEY -> "♫ " + L("Radio")
-    g.startsWith(S2_COLLECTION_PREFIX) -> "▣ " + (Collections.byID(g.removePrefix(S2_COLLECTION_PREFIX))?.name ?: "")
+    g == S2_EVENTS_KEY -> L("Events")
+    g == S2_RADIO_KEY -> L("Radio")
+    g.startsWith(S2_COLLECTION_PREFIX) -> (Collections.byID(g.removePrefix(S2_COLLECTION_PREFIX))?.name ?: "")
     else -> ContentLanguage.categoryTitle(g)
 }
 
@@ -284,7 +285,7 @@ fun LiveTVScreen() {
                             plain = false, leading = { Icon(Icons.Default.Search, null, tint = Theme.secondary) })
                     }
                     if (searching) item {
-                        S2TVGroupItem("✕  " + L("Clear search"), selected = false) { filter = "" }
+                        S2TVGroupItem(L("Clear search"), selected = false) { filter = "" }
                     }
                     item { Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.12f))) }
                     items(groups) { g -> S2TVGroupItem(s2LiveGroupTitle(g), g == current && !searching) { pickGroup(g) } }
@@ -345,8 +346,8 @@ fun LiveTVScreen() {
         LiveCategoriesScreen(mergedGroups, lib.channels, onPick = { pickGroup(it) }, onDismiss = { allCategories = false })
     }
     if (groupPicker) {
-        S2ActionDialog(L("Categories"), listOf(S2Action("▦ " + L("All categories")) { groupPicker = false; allCategories = true }) + groups.map { g ->
-            S2Action(s2LiveGroupTitle(g) + if (g == current && !searching) "  ✓" else "", primary = g == current && !searching) {
+        S2ActionDialog(L("Categories"), listOf(S2Action(L("All categories"), Icons.Default.GridView) { groupPicker = false; allCategories = true }) + groups.map { g ->
+            S2Action(s2LiveGroupTitle(g), if (g == current && !searching) Icons.Default.Check else null, primary = g == current && !searching) {
                 pickGroup(g); groupPicker = false
             }
         }, onDismiss = { groupPicker = false })

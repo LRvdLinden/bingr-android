@@ -181,7 +181,7 @@ object Trakt {
     var diagnostics by mutableStateOf<String?>(null); private set
     /** Bezig met synchroniseren (draaiende pijltjes in Mijn Bingr); minstens ~0,8 s zichtbaar. */
     var isSyncing by mutableStateOf(false); private set
-    /** Kort (2,5 s) true na een geslaagde sync ("Bijgewerkt ✓"). */
+    /** Kort (2,5 s) true na een geslaagde sync ("Bijgewerkt met vinkje"). */
     var justSynced by mutableStateOf(false); private set
     /** Laatste melding over doorgeven aan Trakt ("Gezien op Trakt: …"). */
     var lastScrobble by mutableStateOf<String?>(null); private set
@@ -546,7 +546,7 @@ object Trakt {
             noteFailure(e)
             if (e is NotLoggedIn) isLoggedIn = false
         } finally {
-            // spinner minstens even laten zien, en daarna kort "Bijgewerkt ✓"
+            // spinner minstens even laten zien, en daarna kort "Bijgewerkt met vinkje"
             val wait = (800L - (System.currentTimeMillis() - started)).coerceAtLeast(0L)
             justSyncedJob = AppScope.launch {
                 delay(wait)

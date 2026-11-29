@@ -31,7 +31,7 @@ fun main() {
 
     eq("groep zichtbaar met zenders", L.showGroup(1), true)
     eq("groep verborgen zonder zenders", L.showGroup(0), false)
-    eq("sleutel verschilt van andere groepen", L.GROUP_KEY !in setOf("★", "◷", "*", "⚑", "♫", "▣"), true)
+    eq("sleutel verschilt van andere groepen", L.GROUP_KEY !in setOf("@fav", "@recent", "*", "@events", "@radio", "@col:"), true)
 
     // tweeling-koppeling
     val T = Build194Logic.Twin

@@ -490,7 +490,7 @@ fun AddPlaylistScreen(existing: PlaylistSource?, onClose: () -> Unit) {
                         if (photoBitmap != null) {
                             Image(photoBitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         } else {
-                            Text(avatar.symbol, fontSize = (tvs(96).value * 0.42f).sp)
+                            AvatarGlyph(avatar.symbol, tvs(48))
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -534,11 +534,11 @@ fun AddPlaylistScreen(existing: PlaylistSource?, onClose: () -> Unit) {
                                 Modifier.size(tvs(44)).focusLift(1.1f) { avatar = avatar.copy(symbol = s) }
                                     .clip(RoundedCornerShape(tvs(12)))
                                     .background(
-                                        if (avatar.symbol == s) Brush.linearGradient(listOf(Color(pal.first), Color(pal.second)))
+                                        if (AvatarIcons.canonical(avatar.symbol) == s) Brush.linearGradient(listOf(Color(pal.first), Color(pal.second)))
                                         else Brush.linearGradient(listOf(Theme.elevated, Theme.elevated))
                                     ),
                                 contentAlignment = Alignment.Center
-                            ) { Text(s, fontSize = tsp(20)) }
+                            ) { AvatarGlyph(s, tvs(22)) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(tvs(12))) {
@@ -842,7 +842,7 @@ fun ProfileEditScreen(existing: ViewerProfile?, onClose: () -> Unit) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(tvs(10)), contentPadding = PaddingValues(vertical = 6.dp)) {
                         items(PlaylistAvatar.symbols) { s ->
                             val pal = PlaylistAvatar.palettes[avatar.colorIndex % PlaylistAvatar.palettes.size]
-                            val selected = avatar.symbol == s && photo == null
+                            val selected = AvatarIcons.canonical(avatar.symbol) == s && photo == null
                             Box(
                                 Modifier.size(tvs(44)).focusLift(1.1f) { avatar = avatar.copy(symbol = s); photo = null }
                                     .clip(CircleShape)
@@ -851,7 +851,7 @@ fun ProfileEditScreen(existing: ViewerProfile?, onClose: () -> Unit) {
                                         else Brush.linearGradient(listOf(Theme.elevated, Theme.elevated))
                                     ),
                                 contentAlignment = Alignment.Center
-                            ) { Text(s, fontSize = tsp(20)) }
+                            ) { AvatarGlyph(s, tvs(22)) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(tvs(12))) {

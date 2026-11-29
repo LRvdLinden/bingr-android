@@ -77,7 +77,7 @@ object Build172Logic {
 
     private fun set(s: String): Set<String> = s.split(' ').filter { it.isNotEmpty() }.toHashSet()
 
-    private const val PIPES = "¦│┃｜‖∣丨┆┇┊┋╎╏︱︳⏐⎮▏▕ǀ׀⼁∥❘❙❚￨"
+    private const val PIPES = "¦│┃｜‖∣丨┆┇┊┋╎╏︱︳⏐⎮▏▕ǀ׀⼁∥❘❙❚￨"  // emoji-ok: lookalike-streepjes die juist uit namen worden gehaald
     private val CODES = set("nl be uk us en de fr es it tr pl pt ar gb nld dut eng deu ger fra fre ita spa esp tur pol por ara int eu ca au " +
         "ie se no dk fi ch at in br mx ru gr ro al ma rs hr ba bg hu cz sk si ua il ir pk ph th vn jp kr cn hk za eg sa ae " +
         "lu is nz lat latam exyu")

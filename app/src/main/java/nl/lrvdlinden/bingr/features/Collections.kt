@@ -14,7 +14,7 @@ import java.util.UUID
 
 /** Afbeelding van een collectie: symbool + kleur (zoals een avatar), of een eigen plaatje ([url]). */
 @Serializable
-data class CollectionImage(val symbol: String = "⭐", val colorIndex: Int = 0, val url: String? = null) {
+data class CollectionImage(val symbol: String = "star", val colorIndex: Int = 0, val url: String? = null) {
     val avatar: PlaylistAvatar get() = PlaylistAvatar(symbol, colorIndex)
 }
 

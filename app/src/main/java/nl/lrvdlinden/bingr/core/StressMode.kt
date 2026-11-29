@@ -216,14 +216,14 @@ object StressMode {
         val t0 = SystemClock.elapsedRealtime()
         log("prepare start")
         // profielen
-        val main = ViewerProfile(id = mainID, name = "Stress", avatar = PlaylistAvatar("📺", 0))
-        val kids = ViewerProfile(id = kidsID, name = "Kids", avatar = PlaylistAvatar("🧸", 3), isKids = true)
-        val guest = ViewerProfile(id = guestID, name = "Guest", avatar = PlaylistAvatar("⭐", 5))
+        val main = ViewerProfile(id = mainID, name = "Stress", avatar = PlaylistAvatar("tv", 0))
+        val kids = ViewerProfile(id = kidsID, name = "Kids", avatar = PlaylistAvatar("person", 3), isKids = true)
+        val guest = ViewerProfile(id = guestID, name = "Guest", avatar = PlaylistAvatar("star", 5))
         Store.upsertProfile(main); Store.upsertProfile(kids); Store.upsertProfile(guest)
         // servers
         val servers = (1..SERVERS).map { i ->
             PlaylistSource(id = sid(i), name = "Stress server $i", kind = PlaylistKind.XTREAM, serverURL = "http://stress.invalid",
-                username = "u", avatar = PlaylistAvatar("🌐", i))
+                username = "u", avatar = PlaylistAvatar("globe", i))
         }
         servers.forEach { Store.upsert(it) }
         Store.setMainSource(servers.first().id)

@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 /**
  * Pincode-invoer (4 cijfers) — werkt met aanraken, afstandsbediening (D-pad) en cijfertoetsen.
  * Telefoon/tablet: compact 3×4-toetsenblok dat zich aan de schermhoogte aanpast.
- * TV: één rij cijfers 1–9, 0, ⌫ (zoals de tvOS-versie), past ook met overscan.
+ * TV: één rij cijfers 1–9, 0, wissen (zoals de tvOS-versie), past ook met overscan.
  * [onSubmit] geeft true bij een juiste code (dan sluit het scherm via [onDismiss]), anders schudt het en begint opnieuw.
  * Build 141 (M6): [guarded] (standaard) telt foute pogingen; na 5 fouten op rij volgt een oplopende wachttijd
  * ([ParentalControl.lockoutRemaining]) waarin de toetsen niets doen. Alleen bij het kiezen van een nieuwe pincode
@@ -100,7 +100,7 @@ fun PinPad(title: String, onDismiss: () -> Unit, guarded: Boolean = true, profil
     fun tap(k: String) {
         if (checking) return
         if (guarded && ParentalControl.lockoutRemaining() > 0) { pin = ""; return }
-        if (k == "⌫") { if (pin.isNotEmpty()) pin = pin.dropLast(1); reveal = -1; return }
+        if (k == "DEL") { if (pin.isNotEmpty()) pin = pin.dropLast(1); reveal = -1; return }
         if (pin.length >= 4) return
         pin += k
         reveal = pin.length - 1
@@ -133,7 +133,7 @@ fun PinPad(title: String, onDismiss: () -> Unit, guarded: Boolean = true, profil
                     when (code) {
                         in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> { tap("${code - AndroidKeyEvent.KEYCODE_0}"); true }
                         in AndroidKeyEvent.KEYCODE_NUMPAD_0..AndroidKeyEvent.KEYCODE_NUMPAD_9 -> { tap("${code - AndroidKeyEvent.KEYCODE_NUMPAD_0}"); true }
-                        AndroidKeyEvent.KEYCODE_DEL -> { tap("⌫"); true }
+                        AndroidKeyEvent.KEYCODE_DEL -> { tap("DEL"); true }
                         else -> false
                     }
                 },
@@ -160,7 +160,7 @@ fun PinPad(title: String, onDismiss: () -> Unit, guarded: Boolean = true, profil
                     PinWait(wait, 18)
                     Spacer(Modifier.height(26.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫").forEach { k ->
+                        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "DEL").forEach { k ->
                             PinKey(k, key, if (k == "1") first else null) { tap(k) }
                         }
                     }
@@ -192,7 +192,7 @@ fun PinPad(title: String, onDismiss: () -> Unit, guarded: Boolean = true, profil
                     PinChecking(checking, 14)
                     PinWait(wait, 14)
                     Spacer(Modifier.height(18.dp))
-                    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "⌫"))
+                    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "DEL"))
                     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                         rows.forEach { r ->
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -347,7 +347,7 @@ internal fun PinKey(k: String, size: Dp, fr: FocusRequester?, shape: androidx.co
         contentAlignment = Alignment.Center
     ) {
         val fg = if (focused && tv) Color.Black else Color.White
-        if (k == "⌫") {
+        if (k == "DEL") {
             Icon(Icons.AutoMirrored.Filled.Backspace, L("Delete"), tint = fg, modifier = Modifier.size(size * 0.38f))
         } else {
             Text(k, color = fg, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold)

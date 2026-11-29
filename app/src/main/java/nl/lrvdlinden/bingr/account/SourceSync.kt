@@ -426,7 +426,6 @@ object SourceSync {
                 "kind" to JsonPrimitive(p.kind.raw),
                 "avatar" to buildJsonObject {
                     put("symbol", AvatarMap.toShared(p.avatar.symbol)); put("colorIndex", p.avatar.colorIndex)
-                    if (!p.avatar.isIllustration) put("emoji", p.avatar.symbol)
                 },
                 "m3uURL" to JsonPrimitive(p.m3uURL),
                 "epgURL" to JsonPrimitive(p.epgURL),

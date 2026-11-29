@@ -33,7 +33,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Gedeeld aan/uit-icoon voor Mijn lijst én favoriete zenders: plus (+) als de titel/zender er niet in staat, vinkje (✓)
+ * Gedeeld aan/uit-icoon voor Mijn lijst én favoriete zenders: plus (+) als de titel/zender er niet in staat, vinkje
  * als hij er wel in staat (was een hartje / ster). `inList` = staat in Mijn lijst / is favoriet. Bij wisselen draait de plus 90° en krimpt hij weg terwijl het vinkje zich tekent (300 ms), met een lichte
  * schaal-bounce bij het toevoegen; bij verwijderen andersom. Met animatieschaal 0 ("Animaties verwijderen") wisselt
  * hij zonder animatie. Zelfde maten als de Material-iconen (24-raster), zodat hij past naast de andere knoppen.

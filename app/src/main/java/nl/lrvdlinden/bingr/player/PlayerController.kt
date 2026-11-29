@@ -576,7 +576,7 @@ class PlayerController(item: PlayableItem) {
     /** Kan er met de andere engine geprobeerd worden ("Andere speler")? */
     val canSwitchEngine: Boolean get() = url?.let { usingExo || canUseExo(it) } ?: false
 
-    /** "Andere speler": ExoPlayer ↔ VLC, op de laatste goede positie. */
+    /** "Andere speler": ExoPlayer en VLC, op de laatste goede positie. */
     fun switchEngine() {
         val u = url ?: return
         if (!canSwitchEngine) return
@@ -1075,7 +1075,7 @@ class PlayerController(item: PlayableItem) {
                 if (stopped || item.id != itm.id || externalSubtitleName != null) return@launch
                 val file = OpenSubtitles.download(best)
                 if (stopped || item.id != itm.id || externalSubtitleName != null) return@launch
-                addSubtitle(file, "${TrackPreferences.flag(best.language)} ${best.release}", best.language)
+                addSubtitle(file, best.release, best.language)
                 notice = L("Subtitles: %@ (OpenSubtitles)", TrackPreferences.name(lang))
                 android.util.Log.i("BingrStart", "[${itm.title.take(40)}] OpenSubtitles loaded in ${System.currentTimeMillis() - t0} ms")
             } catch (e: CancellationException) {

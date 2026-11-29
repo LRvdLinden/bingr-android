@@ -84,7 +84,7 @@ fun CollectionArtwork(image: CollectionImage, name: String, size: Dp) {
     ) {
         val res = avatarDrawable(image.symbol)
         if (res != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, Modifier.size(size))
-        else Text(image.symbol, fontSize = (size.value * 0.45f).sp)
+        else AvatarGlyph(image.symbol, size * 0.5f)
     }
 }
 
@@ -208,7 +208,7 @@ fun AddToCollectionDialog(ref: CollectionRef, title: String, poster: String?, on
     val manual = Collections.visible.filter { !it.isSmart }
     val actions = manual.map { c ->
         val inIt = Collections.contains(c, ref)
-        S2Action(if (inIt) "✓  ${c.name}" else c.name, if (inIt) Icons.Default.Check else Icons.Default.Add) { Collections.toggle(c, ref) }
+        S2Action(c.name, if (inIt) Icons.Default.Check else Icons.Default.Add) { Collections.toggle(c, ref) }
     } + S2Action(L("New collection"), Icons.AutoMirrored.Filled.PlaylistAdd) { creating = true }
     // S2ActionDialog sluit bij elke keuze; "New collection" opent daarna het bewerkscherm
     S2ActionDialog(L("Add to collection…") + "  ·  " + title, actions, onDismiss = { closed = true })
@@ -322,14 +322,14 @@ fun CollectionEditScreen(existing: BingrCollection?, onClose: () -> Unit, initia
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(tvs(10)), contentPadding = PaddingValues(vertical = 6.dp)) {
                             items(PlaylistAvatar.symbols) { s ->
                                 val pal = PlaylistAvatar.palettes[Math.floorMod(image.colorIndex, PlaylistAvatar.palettes.size)]
-                                val selected = image.url == null && image.symbol == s
+                                val selected = image.url == null && AvatarIcons.canonical(image.symbol) == s
                                 Box(
                                     Modifier.size(tvs(44)).focusLift(1.1f) { image = CollectionImage(s, image.colorIndex) }
                                         .clip(CircleShape)
                                         .background(if (selected) Brush.linearGradient(listOf(Color(pal.first), Color(pal.second)))
                                             else Brush.linearGradient(listOf(Theme.elevated, Theme.elevated))),
                                     contentAlignment = Alignment.Center
-                                ) { Text(s, fontSize = tsp(20)) }
+                                ) { AvatarGlyph(s, tvs(22)) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(tvs(12))) {

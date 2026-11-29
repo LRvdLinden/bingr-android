@@ -8,7 +8,7 @@ package nl.lrvdlinden.bingr
  */
 object Build194Logic {
     /** Sleutel van de groep in de categoriekeuze (los van de sleutels van de andere ingebouwde groepen). */
-    const val GROUP_KEY = "⟲"
+    const val GROUP_KEY = "@catchup"
 
     /** Een zender heeft terugkijken als de server minstens één dag doorgeeft. */
     fun hasCatchup(days: Int): Boolean = days > 0

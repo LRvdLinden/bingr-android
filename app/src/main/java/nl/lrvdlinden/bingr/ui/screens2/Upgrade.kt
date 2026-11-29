@@ -239,8 +239,19 @@ private fun UpgradeQR(modifier: Modifier = Modifier) {
     }
 }
 
+/** Build 197: "inbegrepen" in de vergelijking is een echt vinkpictogram (voorheen een vink-teken). */
+private const val PLAN_YES = "@yes"
+
+@Composable
+private fun PlanCell(v: String, color: Color, weight: FontWeight, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (v == PLAN_YES) Icon(Icons.Default.Check, null, tint = Theme.green, modifier = Modifier.size(tvs(16)))
+        else Text(v, color = color, fontSize = tsp(13), fontWeight = weight, textAlign = TextAlign.Center)
+    }
+}
+
 /**
- * Vergelijking Gratis ↔ Lifetime: altijd de standaardlimieten van beide abonnementen (`plans` van de server, build 128),
+ * Vergelijking Gratis en Lifetime: altijd de standaardlimieten van beide abonnementen (`plans` van de server, build 128),
  * nooit de eigen limieten uit het beheer; zonder `plans` Gratis 1/2/1 en Lifetime tot 3/15/onbeperkt (build 157).
  */
 @Composable
@@ -249,7 +260,7 @@ private fun PlanComparison() {
     val free = Entitlements.freePlan
     val life = Entitlements.lifetimePlan
     // "tot 3" schermen (hangt ook af van de IPTV-aanbieder)
-    val yes = "✓"; val no = "—"
+    val yes = PLAN_YES; val no = "—"
     val rows = listOf(
         Triple(L("Streams at the same time"), "${free.streams}", L("up to %d", life.streams)),
         Triple(L("Devices"), "${free.devices}", "${life.devices}"),
@@ -286,9 +297,8 @@ private fun PlanComparison() {
             S2Divider()
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = tvs(7)), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, color = Color.White, fontSize = tsp(13), modifier = Modifier.weight(1.6f))
-                Text(free, color = Theme.secondary, fontSize = tsp(13), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                Text(life, color = Color.White, fontSize = tsp(13), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f))
+                PlanCell(free, Theme.secondary, FontWeight.Normal, Modifier.weight(1f))
+                PlanCell(life, Color.White, FontWeight.SemiBold, Modifier.weight(1f))
             }
         }
         if (current != null) {

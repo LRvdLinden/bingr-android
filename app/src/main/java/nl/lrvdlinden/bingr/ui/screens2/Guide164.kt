@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -286,7 +287,7 @@ private fun GuideRoundButton(icon: androidx.compose.ui.graphics.vector.ImageVect
 @Composable
 private fun GuideDayDialog(offsets: List<Int>, current: Int, now: Long, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     S2ActionDialog(L("Choose a day"), offsets.map { o ->
-        S2Action(guideDayLabel(o, now) + if (o == current) "  ✓" else "", if (o == 0) Icons.Default.Today else null, primary = o == current) {
+        S2Action(guideDayLabel(o, now), if (o == current) Icons.Default.Check else if (o == 0) Icons.Default.Today else null, primary = o == current) {
             onPick(o)
         }
     }, onDismiss = onDismiss)
@@ -568,8 +569,8 @@ fun GuideTV(
     Column(Modifier.fillMaxSize().background(Color.Black).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Categorie: de gekozen naam met ▾; opent het menu met alle groepen
-            S2LiveHeaderButton((if (query.isNotEmpty()) L("All channels") else groupTitle) + " ▾", Icons.Default.FilterList,
+            // Categorie: de gekozen naam; opent het menu met alle groepen
+            S2LiveHeaderButton((if (query.isNotEmpty()) L("All channels") else groupTitle), Icons.Default.FilterList,
                 onClick = onGroups)
             // Zoeken: opent het bestaande zenderzoekveld
             S2LiveHeaderButton(L("Search"), Icons.Default.Search) {

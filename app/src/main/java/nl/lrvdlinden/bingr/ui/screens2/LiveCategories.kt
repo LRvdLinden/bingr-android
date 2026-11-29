@@ -23,7 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +63,7 @@ fun LiveCategoriesScreen(merged: Map<String, Set<String>>, channels: List<Channe
     val shown = remember(all, chip, pinned) {
         val f = when (chip) {
             null -> all
-            "★" -> all.filter { pinnedName(it.first) }
+            "@pinned" -> all.filter { pinnedName(it.first) }
             else -> all.filter { t -> merged[t.first].orEmpty().ifEmpty { setOf(t.first) }.any { Build171Logic.Countries.matches(it, chip) } }
         }
         Build171Logic.ProfileSets.pinnedFirst(f, pinned) { Build171Logic.ProfileSets.categoryKey(pid, rawOf(it.first)) }
@@ -73,7 +75,7 @@ fun LiveCategoriesScreen(merged: Map<String, Set<String>>, channels: List<Channe
             S2TopBar(L("All categories"), onClose = onDismiss)
             LazyRow(contentPadding = PaddingValues(horizontal = Theme.edge), horizontalArrangement = Arrangement.spacedBy(tvs(8))) {
                 item { LiveChip(L("All"), chip == null) { chip = null } }
-                item { LiveChip("★ " + L("Favorite categories"), chip == "★") { chip = "★" } }
+                item { LiveChip(L("Favorite categories"), chip == "@pinned") { chip = "@pinned" } }
                 items(chips) { c -> LiveChip(c, chip == c) { chip = c } }
             }
             Spacer(Modifier.height(tvs(10)))
@@ -101,8 +103,12 @@ fun LiveCategoriesScreen(merged: Map<String, Set<String>>, channels: List<Channe
                                 Box(Modifier.size(tvs(34)).clip(RoundedCornerShape(6.dp)).background(Color.Black)) { RemoteImage(l, Modifier.size(tvs(34)), fit = true) }
                             }
                         }
-                        Text((if (pinnedName(name)) "★ " else "") + ContentLanguage.categoryTitle(name), color = Color.White, fontSize = tsp(15),
-                            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // build 197: vastgezette categorie met een echt pictogram (voorheen een ster-teken)
+                            if (pinnedName(name)) Icon(Icons.Default.PushPin, null, tint = Color.White, modifier = Modifier.padding(end = tvs(4)).size(tvs(14)))
+                            Text(ContentLanguage.categoryTitle(name), color = Color.White, fontSize = tsp(15),
+                                fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        }
                         Text(if (count == 1) L("1 channel") else L("%d channels", count), color = Theme.secondary, fontSize = tsp(12))
                     }
                 }
