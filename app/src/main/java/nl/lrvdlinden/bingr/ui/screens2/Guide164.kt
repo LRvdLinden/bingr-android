@@ -520,14 +520,30 @@ private fun GuidePhoneList(c: Channel, all: List<EPGProgram>, dayOffset: Int, no
     }
 }
 
+/**
+ * Build 198: de afbeelding van een programma: die van de gids (XMLTV `<icon>`), anders voor het programma dat nu loopt
+ * de achtergrond uit TMDB (zie [ProgramArt198]). De aanvraag hoort bij een tegel in beeld (lazy lijst of kolom) en
+ * wordt elke minuut herhaald: nieuw Nu-programma, een eerdere netwerkfout, een verlopen cacheregel.
+ */
+@Composable
+private fun programArt(p: EPGProgram?, isNow: Boolean, now: Long): String? {
+    val own = p?.image?.takeIf { it.isNotBlank() }
+    val key = if (own == null && isNow && p != null) ProgramArt198.keyFor(p.displayTitle) else null
+    val title = p?.displayTitle
+    LaunchedEffect(key, now / 60_000L) { if (key != null) ProgramArt198.request(title) }
+    return own ?: ProgramArt198.url(key)
+}
+
 @Composable
 private fun GuidePhoneRow(c: Channel, p: EPGProgram, now: Long, onClick: () -> Unit) {
     val kind = Build164Logic.kind(p.start, p.end, now)
     val replay = kind == Build164Logic.Kind.PAST && guideReplay(c, p, now)
     val bell = kind == Build164Logic.Kind.FUTURE && Store.hasReminder(Reminders.idFor(c.id, p.start))
     val tint = remember(c.displayName) { Color(Build197Logic.Tile.tint(c.displayName)) }
-    var failed by remember(p.image) { mutableStateOf(false) }
-    val img = p.image?.takeIf { !failed && it.isNotBlank() }
+    // build 198: geen XMLTV-afbeelding bij wat nu loopt = de achtergrond uit TMDB (op titel; gecachet, begrensd, elke minuut)
+    val art = programArt(p, kind == Build164Logic.Kind.NOW, now)
+    var failed by remember(art) { mutableStateOf(false) }
+    val img = art?.takeIf { !failed && it.isNotBlank() }
     // build 197: een tegel met afbeelding bij elk programma dat er een heeft, en altijd bij wat nu loopt (zonder afbeelding
     // het zenderlogo op een donkere tegel in de kleur van de zender); rustige rijen met een haarlijn, klokje bij terugkijken
     val tile = kind == Build164Logic.Kind.NOW || img != null
@@ -741,7 +757,8 @@ private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean,
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     val tint = remember(c.displayName) { Color(Build197Logic.Tile.tint(c.displayName)) }
-    val img = p?.image
+    // build 198: zonder XMLTV-afbeelding bij het programma van nu de achtergrond uit TMDB
+    val img = programArt(p, live && p != null, now)
     var failed by remember(img) { mutableStateOf(false) }
     val hasImage = !img.isNullOrBlank() && !failed
     Column(modifier.fillMaxWidth()
