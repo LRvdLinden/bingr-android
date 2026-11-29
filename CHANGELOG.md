@@ -13,6 +13,12 @@ _29 november 2026_
 
 - Op een smal scherm toont de knop Afspelen de eerstvolgende aflevering ("Afspelen S2:E5") en opent de seizoenkeuze als onderste blad.
 
+### Android en Android TV
+
+**Opgelost**
+
+- Een account zonder plan komt na inloggen of aanmaken meteen bij het kiezen van een plan uit en kan niets anders: geen server toevoegen, niets afspelen en geen instellingen, alleen uitloggen.
+
 ### Android, Android TV, Windows en Website
 
 **Verbeterd**
@@ -30,6 +36,16 @@ _29 november 2026_
 **Verbeterd**
 
 - Android TV: de seizoenknop en de Trailer-knop worden bij focus een witte gevulde pil die iets groter wordt, zonder rode rand; de seizoenkeuze opent als menu onder de knop.
+
+### Server
+
+**Verbeterd**
+
+- De nieuwsbrief met nieuwe en populaire films en series komt nu één keer per week, op zondag, in plaats van op woensdag en zondag. Een zondag die al is verstuurd, gaat niet nog een keer. De tekst in de welkomstmail is aangepast.
+
+**Opgelost**
+
+- Geen Chinese, Japanse, Koreaanse of andere niet-Latijnse tekens meer in de nieuwsbrief en het maandoverzicht: een titel met zulke tekens wordt vervangen door de originele Latijnse titel of overgeslagen, en omschrijvingen en genres met zulke tekens blijven weg.
 
 ## Versie 1.1.3 · Build 199
 _29 november 2026_

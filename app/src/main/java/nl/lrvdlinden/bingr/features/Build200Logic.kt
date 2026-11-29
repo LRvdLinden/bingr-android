@@ -85,4 +85,18 @@ object Build200Logic {
         watched > 0 -> SeasonState.PARTIAL
         else -> SeasonState.NONE
     }
+
+    /**
+     * Zonder plan geen toegang (Android en Android TV): een account met `access = "activate"` (geen Lifetime, geen proef,
+     * geen lopend abonnement) gaat na inloggen of een nieuw account rechtstreeks naar de plankeuze en kan verder niets
+     * (servers toevoegen, afspelen, koppelen, instellingen); alleen uitloggen kan.
+     */
+    object NoPlan {
+        /** Na inloggen: de verse toegang is bekend en zegt "activate" -> meteen naar de plankeuze, niet eerst synchroniseren. */
+        fun straightToPlan(freshAnswer: Boolean, access: String?): Boolean =
+            freshAnswer && access?.trim()?.lowercase() == "activate"
+
+        /** Afspelen (ook multiview, trailers) start niet zolang de plankeuze over alles heen staat. */
+        fun mayPlay(planScreenShown: Boolean): Boolean = !planScreenShown
+    }
 }

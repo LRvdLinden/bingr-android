@@ -26,6 +26,15 @@ fun main() {
     eq("niet opgeslagen en onbekend", L.seriesWatched(false, emptyList(), w), false)
     eq("aflevering weer onbekeken", L.seriesWatched(true, listOf(1 to 1, 1 to 2, 2 to 1), { s, n -> !(s == 1 && n == 2) && w(s, n) }), false)
 
+    // zonder plan geen toegang
+    eq("activate vers: naar de plankeuze", L.NoPlan.straightToPlan(true, "activate"), true)
+    eq("activate hoofdletters", L.NoPlan.straightToPlan(true, " Activate "), true)
+    eq("full: gewoon door", L.NoPlan.straightToPlan(true, "full"), false)
+    eq("geen vers antwoord: niet blokkeren op oude cache", L.NoPlan.straightToPlan(false, "activate"), false)
+    eq("onbekend", L.NoPlan.straightToPlan(true, null), false)
+    eq("plankeuze staat erover: niet afspelen", L.NoPlan.mayPlay(true), false)
+    eq("geen plankeuze: afspelen mag", L.NoPlan.mayPlay(false), true)
+
     // jaar over servers
     val stored = setOf("w:s:t:dark|2017", "w:m:t:heat|1995", "w:e:t:dark|2017|1-2", "w:s:t:other|0", "w:s:tmdb:5")
     val idx = L.yearIndex(stored)

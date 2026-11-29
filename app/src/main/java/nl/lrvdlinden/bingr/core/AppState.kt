@@ -69,8 +69,14 @@ object AppState {
             if (!Account.isSignedIn) return@launch
             // app-sleutels van de server ophalen (op de achtergrond)
             Account.launchConfigFetch()
-            // abonnement (build 88): Gratis of Lifetime
-            Entitlements.launchFetch(force = true)
+            // abonnement (build 88): Gratis of Lifetime. Build 200: eerst het verse antwoord afwachten; zonder plan
+            // ("activate") meteen naar de plankeuze, nooit eerst even de app laten zien.
+            val fresh = withTimeoutOrNull(6_000) { runCatching { Entitlements.fetch() }.getOrDefault(false) } == true
+            if (Build200Logic.NoPlan.straightToPlan(fresh, Entitlements.access)) {
+                if (stage == Stage.AUTH && Account.isSignedIn) stage = Stage.PICKER
+                launch { withTimeoutOrNull(8_000) { ProfileSync.syncNow(); SourceSync.syncNow(); StateSync.syncNow() } }
+                return@launch
+            }
             // even wachten op de profielen en servers van het account (max. 8 seconden; fouten zijn stil)
             withTimeoutOrNull(8_000) {
                 ProfileSync.syncNow()
@@ -162,6 +168,8 @@ object AppState {
     }
 
     private fun playNow(item: PlayableItem, zap: List<Channel>) {
+        // build 200: zonder plan (de plankeuze staat erover) start er niets
+        if (!Build200Logic.NoPlan.mayPlay(Activation.required)) return
         StartTiming.begin(item.title)
         liveZapList = zap
         // leeftijdscontrole die nog loopt (build 59): hoort bij deze titel, de speler wacht er bij het eerste beeld op
