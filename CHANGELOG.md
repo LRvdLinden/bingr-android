@@ -7,6 +7,12 @@ Per build, ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**
 ## Versie 1.1.3 · Build 198
 _29 november 2026_
 
+### Alle apps, de website en de server
+
+**Verbeterd**
+
+- Intro overslaan: Bingr vraagt naast TheIntroDB nu ook introdb.app als de intro-tijden van een aflevering daar ontbreken (bijvoorbeeld bij nieuwere series).
+
 ### tvOS, Android, Android TV, Windows en Website
 
 **Verbeterd**
