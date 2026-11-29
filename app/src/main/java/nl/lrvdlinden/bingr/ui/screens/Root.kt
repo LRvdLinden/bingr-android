@@ -66,7 +66,7 @@ fun BingrRoot() {
         val limit = Account.deviceLimit?.takeIf { Account.isSignedIn }
         // build 167: alleen Lifetime: na de overgangsdatum (access "activate" of stream_start 403 activation_required)
         // het scherm Activeer Lifetime over alles heen (na "Too many devices"; niet op splash en inloggen)
-        val activate = limit == null && Activation.required &&
+        val activate = limit == null && (Activation.required || Entitlements.connectRequired) &&
             (AppState.stage == AppState.Stage.PICKER || AppState.stage == AppState.Stage.MAIN)
         val covered = AppState.playing != null || AppState.showMultiview || limit != null || activate
         Box(Modifier.fillMaxSize().blockFocus(covered)) {
@@ -97,7 +97,15 @@ fun BingrRoot() {
             FullLayer { TooManyDevicesScreen(limit) }
         }
         if (activate) {
-            FullLayer { if (Activation.premiumPaywall) PremiumPaywallScreen() else ActivateLifetimeScreen() }
+            // build 201: geen geldig toegangsrecht en geen antwoord van de server: Verbinding vereist
+            FullLayer {
+                if (!Activation.required && Entitlements.connectRequired) ConnectRequiredScreen()
+                else if (Activation.premiumPaywall) PremiumPaywallScreen() else ActivateLifetimeScreen()
+            }
+        }
+        // build 201: verplichte update (app-update); over alles heen, ook over de andere schermen
+        if (AppUpdate.required) {
+            FullLayer { UpdateRequiredScreen() }
         }
         // beheerberichten komen als pushmelding (docs/PUSH.md in iptv-ios-appletv); de in-app mededelingen van build 62 zijn weg.
         // In het hoofdscherm: één keer uitleg + toestemming voor meldingen (Android 13+), daarna een tik op een melding afhandelen

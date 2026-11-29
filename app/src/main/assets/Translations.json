@@ -1,5 +1,10 @@
 {
  "ar": {
+  "Connection required": "الاتصال مطلوب",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "تعذّر على Bingr التحقق من حسابك لفترة، لذا توقفت المشاهدة مؤقتًا. اتصل بالإنترنت وحاول مرة أخرى. خوادمك وقوائمك وملفاتك الشخصية وإعداداتك محفوظة.",
+  "Update available": "تحديث متاح",
+  "Update Bingr to continue.": "حدّث Bingr للمتابعة.",
+  "Download update": "تنزيل التحديث",
   "Forgot PIN?": "نسيت رمز PIN؟",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "أدخل كلمة مرور Bingr لإزالة رمز PIN. بعد ذلك يمكنك اختيار رمز جديد من الإعدادات.",
   "%@ is now signed in.": "تم تسجيل دخول %@ الآن.",
@@ -1402,6 +1407,11 @@
   "Looking for this title on your other servers…": "جارٍ البحث عن هذا العنوان على خوادمك الأخرى…"
  },
  "de": {
+  "Connection required": "Verbindung erforderlich",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr konnte dein Konto eine Zeit lang nicht prüfen, deshalb ist das Ansehen pausiert. Stelle eine Internetverbindung her und versuche es erneut. Deine Server, Listen, Profile und Einstellungen sind gespeichert.",
+  "Update available": "Update verfügbar",
+  "Update Bingr to continue.": "Aktualisiere Bingr, um fortzufahren.",
+  "Download update": "Update herunterladen",
   "Forgot PIN?": "PIN vergessen?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Gib dein Bingr-Passwort ein, um die PIN zu entfernen. Danach kannst du in den Einstellungen eine neue wählen.",
   "%@ is now signed in.": "%@ ist jetzt angemeldet.",
@@ -2804,6 +2814,11 @@
   "Looking for this title on your other servers…": "Suche diesen Titel auf deinen anderen Servern …"
  },
  "es": {
+  "Connection required": "Se requiere conexión",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr no ha podido comprobar tu cuenta durante un tiempo, así que la reproducción está en pausa. Conéctate a Internet e inténtalo de nuevo. Tus servidores, listas, perfiles y ajustes se han guardado.",
+  "Update available": "Actualización disponible",
+  "Update Bingr to continue.": "Actualiza Bingr para continuar.",
+  "Download update": "Descargar actualización",
   "Forgot PIN?": "¿Olvidaste el PIN?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Introduce tu contraseña de Bingr para quitar el PIN. Después podrás elegir uno nuevo en Ajustes.",
   "%@ is now signed in.": "%@ ya ha iniciado sesión.",
@@ -4206,6 +4221,11 @@
   "Looking for this title on your other servers…": "Buscando este título en tus otros servidores…"
  },
  "fr": {
+  "Connection required": "Connexion requise",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr n’a pas pu vérifier votre compte pendant un moment, la lecture est donc suspendue. Connectez-vous à Internet et réessayez. Vos serveurs, listes, profils et réglages sont conservés.",
+  "Update available": "Mise à jour disponible",
+  "Update Bingr to continue.": "Mettez Bingr à jour pour continuer.",
+  "Download update": "Télécharger la mise à jour",
   "Forgot PIN?": "Code PIN oublié ?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Saisis ton mot de passe Bingr pour supprimer le code PIN. Tu pourras ensuite en choisir un nouveau dans les réglages.",
   "%@ is now signed in.": "%@ est maintenant connecté.",
@@ -5608,6 +5628,11 @@
   "Looking for this title on your other servers…": "Recherche de ce titre sur tes autres serveurs…"
  },
  "it": {
+  "Connection required": "Connessione richiesta",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr non è riuscito a verificare il tuo account per un po’, quindi la visione è in pausa. Connettiti a Internet e riprova. I tuoi server, elenchi, profili e impostazioni sono salvati.",
+  "Update available": "Aggiornamento disponibile",
+  "Update Bingr to continue.": "Aggiorna Bingr per continuare.",
+  "Download update": "Scarica l’aggiornamento",
   "Forgot PIN?": "PIN dimenticato?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Inserisci la tua password Bingr per rimuovere il PIN. Dopo potrai sceglierne uno nuovo nelle Impostazioni.",
   "%@ is now signed in.": "%@ ha effettuato l’accesso.",
@@ -7010,6 +7035,11 @@
   "Looking for this title on your other servers…": "Ricerca di questo titolo sugli altri tuoi server…"
  },
  "nl": {
+  "Connection required": "Verbinding vereist",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr kon je account een tijdje niet controleren, dus kijken is gepauzeerd. Maak verbinding met internet en probeer het opnieuw. Je servers, lijsten, profielen en instellingen zijn bewaard.",
+  "Update available": "Update beschikbaar",
+  "Update Bingr to continue.": "Werk Bingr bij om verder te gaan.",
+  "Download update": "Download update",
   "Forgot PIN?": "Pincode vergeten?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Voer je Bingr-wachtwoord in om de pincode te verwijderen. Daarna kies je in Instellingen een nieuwe.",
   "%@ is now signed in.": "%@ is nu ingelogd.",
@@ -8413,6 +8443,11 @@
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin en Emby kunnen als afspeellijst worden toegevoegd."
  },
  "pl": {
+  "Connection required": "Wymagane połączenie",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr przez pewien czas nie mógł sprawdzić Twojego konta, więc oglądanie jest wstrzymane. Połącz się z internetem i spróbuj ponownie. Twoje serwery, listy, profile i ustawienia zostały zachowane.",
+  "Update available": "Dostępna aktualizacja",
+  "Update Bingr to continue.": "Zaktualizuj Bingr, aby kontynuować.",
+  "Download update": "Pobierz aktualizację",
   "Forgot PIN?": "Nie pamiętasz kodu PIN?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Wpisz hasło do Bingr, aby usunąć kod PIN. Potem w Ustawieniach wybierzesz nowy.",
   "%@ is now signed in.": "%@ jest teraz zalogowany.",
@@ -9815,6 +9850,11 @@
   "Looking for this title on your other servers…": "Szukam tego tytułu na Twoich pozostałych serwerach…"
  },
  "pt": {
+  "Connection required": "Ligação necessária",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "O Bingr não conseguiu verificar a sua conta durante algum tempo, por isso a reprodução está em pausa. Ligue-se à Internet e tente novamente. Os seus servidores, listas, perfis e definições foram guardados.",
+  "Update available": "Atualização disponível",
+  "Update Bingr to continue.": "Atualize o Bingr para continuar.",
+  "Download update": "Transferir atualização",
   "Forgot PIN?": "Esqueceu o PIN?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "Introduz a tua palavra-passe do Bingr para remover o PIN. Depois podes escolher um novo nas Definições.",
   "%@ is now signed in.": "%@ já tem sessão iniciada.",
@@ -11217,6 +11257,11 @@
   "Looking for this title on your other servers…": "A procurar este título nos teus outros servidores…"
  },
  "tr": {
+  "Connection required": "Bağlantı gerekli",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr bir süredir hesabını kontrol edemedi, bu yüzden izleme duraklatıldı. İnternete bağlan ve tekrar dene. Sunucuların, listelerin, profillerin ve ayarların kaydedildi.",
+  "Update available": "Güncelleme mevcut",
+  "Update Bingr to continue.": "Devam etmek için Bingr’i güncelle.",
+  "Download update": "Güncellemeyi indir",
   "Forgot PIN?": "PIN'i mi unuttun?",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "PIN'i kaldırmak için Bingr şifreni gir. Ardından Ayarlar'dan yeni bir PIN seçebilirsin.",
   "%@ is now signed in.": "%@ artık oturum açtı.",
@@ -12619,6 +12664,11 @@
   "Looking for this title on your other servers…": "Bu başlık diğer sunucularında aranıyor…"
  },
  "zh-Hans": {
+  "Connection required": "需要连接网络",
+  "Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved.": "Bingr 暂时无法验证你的账户，因此已暂停观看。请连接互联网后重试。你的服务器、列表、个人资料和设置都已保留。",
+  "Update available": "有可用更新",
+  "Update Bingr to continue.": "请更新 Bingr 以继续。",
+  "Download update": "下载更新",
   "Forgot PIN?": "忘记 PIN 码？",
   "Enter your Bingr password to remove the PIN. You can choose a new one afterwards in Settings.": "输入你的 Bingr 密码以移除 PIN 码。之后可在“设置”中选择新的 PIN 码。",
   "%@ is now signed in.": "%@ 现已登录。",
