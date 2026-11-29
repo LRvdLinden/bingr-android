@@ -52,6 +52,13 @@ fun main() {
     eq("andere titel", L.formMatches("t:other|0", listOf("t:dark|2017")), false)
     eq("id-vorm gelijk", L.formMatches("tmdb:5", listOf("tmdb:5")), true)
 
+    // seizoenstatus (seizoenkeuze)
+    eq("alles bekeken", L.seasonState(6, 6), Build200Logic.SeasonState.ALL)
+    eq("deels bekeken", L.seasonState(4, 6), Build200Logic.SeasonState.PARTIAL)
+    eq("nog niet gekeken", L.seasonState(0, 6), Build200Logic.SeasonState.NONE)
+    eq("leeg seizoen", L.seasonState(0, 0), Build200Logic.SeasonState.NONE)
+    eq("meer bekeken dan bekend", L.seasonState(7, 6), Build200Logic.SeasonState.ALL)
+
     println("Build 200: $checks controles, $failures fout")
     if (failures > 0) System.exit(1)
 }

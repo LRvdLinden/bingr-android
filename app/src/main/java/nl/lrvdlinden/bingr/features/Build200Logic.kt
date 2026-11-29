@@ -76,4 +76,13 @@ object Build200Logic {
         }
         return false
     }
+
+    /** Status van een seizoen in de seizoenkeuze: alles bekeken, deels bekeken of nog niet gekeken. */
+    enum class SeasonState { ALL, PARTIAL, NONE }
+
+    fun seasonState(watched: Int, total: Int): SeasonState = when {
+        total > 0 && watched >= total -> SeasonState.ALL
+        watched > 0 -> SeasonState.PARTIAL
+        else -> SeasonState.NONE
+    }
 }
