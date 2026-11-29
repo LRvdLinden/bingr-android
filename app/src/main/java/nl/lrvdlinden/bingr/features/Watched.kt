@@ -82,6 +82,12 @@ object Watched {
         return idxMap
     }
 
+    /** Build 200: opgeslagen sleutels van dezelfde titel met een ander of ontbrekend jaar (voor uitvinken). */
+    private fun yearExtras(keys: Collection<String>): List<String> {
+        val lw = Store.localWatched
+        return Build200Logic.expandYear(keys.toList(), yearIndex(lw)).filter { it in lw }
+    }
+
     fun isWatched(m: Movie, imdb: String?): Boolean {
         val keys = movieLookup(m, imdb)
         if (localDecide(listOf(m.id) + keys)) return true
@@ -160,7 +166,8 @@ object Watched {
         val own = listOf(m.id) + W.movieKeys(shown(m.title), m.year, tmdb(m), i)
         if (watched) markKeys(own)
         else {
-            val look = movieLookup(m, i) + W.lookupKeys("w:m:", shown(m.title), m.year, tmdb(m), i)
+            val look0 = movieLookup(m, i) + W.lookupKeys("w:m:", shown(m.title), m.year, tmdb(m), i)
+            val look = look0 + yearExtras(look0)
             Store.updateWatched(emptyList(), W.removalKeys(Store.localWatched, own, look))
         }
     }
@@ -185,7 +192,7 @@ object Watched {
                 if (s != null) for (f in showForms(s, imdb)) "w:e:$f|${e.season}-${e.number}".let { if (it in local) remove += it }
             }
         }
-        if (watched) markKeys(add) else Store.updateWatched(emptyList(), remove)
+        if (watched) markKeys(add) else { remove += yearExtras(remove); Store.updateWatched(emptyList(), remove) }
         if (s != null) updateSeries(s, imdb, all?.size)
     }
 
@@ -230,7 +237,8 @@ object Watched {
         if (done) markKeys(own)
         else {
             val local = Store.localWatched
-            Store.updateWatched(emptyList(), W.removalKeys(local, emptyList(), own + forms.map { "w:s:$it" }))
+            val rk = own + forms.map { "w:s:$it" }
+            Store.updateWatched(emptyList(), W.removalKeys(local, emptyList(), rk + yearExtras(rk)))
         }
     }
 
