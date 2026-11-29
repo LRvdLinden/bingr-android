@@ -63,6 +63,12 @@ import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -219,7 +225,8 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     }
     val playTitle = when (target) {
         is DetailTarget.MovieT -> if ((resumeFraction ?: 0.0) > 0.02) L("Resume") else L("Play")
-        is DetailTarget.SeriesT -> nextEpisode?.let { L("Play Season %d: Episode %d", it.season, it.number) } ?: L("Play")
+        // build 200: telefoon toont de eerstvolgende aflevering kort ("Afspelen S2:E5"), TV houdt de lange tekst
+        is DetailTarget.SeriesT -> nextEpisode?.let { if (AppState.isTV) L("Play Season %d: Episode %d", it.season, it.number) else L("Play S%d:E%d", it.season, it.number) } ?: L("Play")
     }
 
     // MARK: delen
@@ -647,6 +654,9 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                     }
                     if (isWatchedTitle) Icon(Icons.Default.CheckCircle, null, tint = Theme.green, modifier = Modifier.size(tvs(18)).align(Alignment.CenterVertically))
                 }
+                // build 200: serie-percentage alleen als kleine grijze regel (telefoon: onder de titel, tv: bij Genres/Regisseur), geen balk
+                val seriesShare200 = if (target is DetailTarget.SeriesT && episodes.isNotEmpty()) watchedShare(episodes, imdb, progress) else 0.0
+                if (!tv && seriesShare200 > 0) Text(L("%d%% of the series watched", percent(seriesShare200)), color = Theme.secondary, fontSize = tsp(13))
 
                 // MARK: knoppen
                 Column(
@@ -793,20 +803,6 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                     }
                 }
 
-                // MARK: voortgang van de hele serie (build 53)
-                if (target is DetailTarget.SeriesT && episodes.isNotEmpty()) {
-                    val share = watchedShare(episodes, imdb, progress)
-                    if (share > 0) {
-                        Column(
-                            Modifier.widthIn(max = if (tv) 460.dp else 700.dp).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(L("%d%% of the series watched", percent(share)), color = Theme.secondary, fontSize = tsp(13))
-                            ThinProgress(share)
-                        }
-                    }
-                }
-
                 val overview = screensText(details?.overview) ?: when (target) {
                     is DetailTarget.MovieT -> target.movie.plot
                     is DetailTarget.SeriesT -> target.series.plot
@@ -821,10 +817,11 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                 }
                 val genres = screensText(details?.genres)
                 val director = screensText(details?.director)
-                if (genres != null || director != null) {
+                if (genres != null || director != null || (tv && seriesShare200 > 0)) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         genres?.let { CreditLine(L("Genres"), it) }
                         director?.let { CreditLine(L("Director"), it) }
+                        if (tv && seriesShare200 > 0) Text(L("%d%% of the series watched", percent(seriesShare200)), color = Theme.secondary, fontSize = tsp(13))
                     }
                 }
                 // taal van deze versie (build 59): uit de titel/categorie, anders de originele taal (TMDB)
@@ -887,22 +884,11 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                     ) {
                         if (seasons.isNotEmpty()) {
                             Box {
-                                Row(
-                                    Modifier.focusLift(1.05f) { if (seasons.size > 1) seasonMenu = true }
-                                        .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
-                                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(L("Season %d", season), color = Color.White, fontSize = tsp(16), fontWeight = FontWeight.SemiBold)
-                                    if (seasons.size > 1) {
-                                        Spacer(Modifier.width(6.dp))
-                                        Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(tvs(18)))
-                                    }
-                                }
-                                S2Menu(seasonMenu, seasons.map { n ->
-                                    val sh = watchedShare(episodes.filter { it.season == n }, imdb, progress)
-                                    n to (if (sh > 0) L("Season %d · %d%% watched", n, percent(sh)) else L("Season %d", n))
-                                }, season,
+                                SeasonPill(L("Season %d", season), seasons.size > 1, tv) { if (seasons.size > 1) seasonMenu = true }
+                                SeasonPicker(seasonMenu, seasons.map { n ->
+                                    val sl = episodes.filter { it.season == n }
+                                    SeasonRow(n, sl.count { episodeDone(it, imdb, progress) }, sl.size)
+                                }, season, tv,
                                     onDismiss = { seasonMenu = false },
                                     onSelect = { seasonMenu = false; if (season != it) { season = it; focusEpisode = tv } })
                             }
@@ -910,18 +896,33 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                         // trailer van dit seizoen (build 53)
                         if (seasonTrailer != null) {
                             Spacer(Modifier.width(tvs(10)))
+                            var trailerFocused by remember { mutableStateOf(false) }
+                            val trailerLit = tv && trailerFocused
                             Row(
-                                Modifier.focusLift(1.05f) { heroTrailer.stop(); trailerOpen = seasonTrailer }
-                                    .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
+                                Modifier.onFocusChanged { trailerFocused = it.hasFocus }.focusLift(1.08f) { heroTrailer.stop(); trailerOpen = seasonTrailer }
+                                    .clip(RoundedCornerShape(50)).background(if (trailerLit) Color.White else Color.White.copy(alpha = 0.12f))
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Theaters, null, tint = Color.White, modifier = Modifier.size(tvs(16)))
+                                Icon(Icons.Default.Theaters, null, tint = if (trailerLit) Color.Black else Color.White, modifier = Modifier.size(tvs(16)))
                                 Spacer(Modifier.width(6.dp))
-                                Text(L("Trailer season %d", season), color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(L("Trailer season %d", season), color = if (trailerLit) Color.Black else Color.White, fontSize = tsp(14), fontWeight = FontWeight.Medium, maxLines = 1)
                             }
                         }
                         Spacer(Modifier.weight(1f))
+                        // build 200: één voortgang: tv "N van M bekeken · seizoen X" met één dunne balk, telefoon "N van M bekeken" (balk eronder)
+                        if (list.isNotEmpty()) {
+                            val doneN = list.count { episodeDone(it, imdb, progress) }
+                            if (tv) {
+                                Column(Modifier.width(tvs(300)).padding(end = tvs(8)), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(L("%d of %d watched · season %d", doneN, list.size, season), color = Theme.secondary, fontSize = tsp(14),
+                                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    ThinProgress(watchedShare(list, imdb, progress))
+                                }
+                            } else {
+                                Text(L("%d of %d watched", doneN, list.size), color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
                         if (list.isNotEmpty()) {
                             val all = list.all { Playables.isWatched(it, imdb) }
                             Box(
@@ -945,18 +946,9 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(tvs(24)))
                         }
                     }
-                    // voortgang van dit seizoen (build 53)
-                    if (list.isNotEmpty()) {
-                        val sh = watchedShare(list, imdb, progress)
-                        if (sh > 0) {
-                            Column(
-                                Modifier.padding(horizontal = Theme.edge).widthIn(max = if (tv) 460.dp else 700.dp).fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(L("Season %d · %d%% watched", season, percent(sh)), color = Theme.secondary, fontSize = tsp(13))
-                                ThinProgress(sh)
-                            }
-                        }
+                    // build 200: telefoon: dunne balk onder de seizoenregel (tv heeft hem rechts naast de knoppen)
+                    if (!tv && list.isNotEmpty()) {
+                        Box(Modifier.padding(horizontal = Theme.edge).fillMaxWidth()) { ThinProgress(watchedShare(list, imdb, progress)) }
                     }
                     val rowState = rememberLazyListState()
                     // huidige aflevering van dit seizoen: de volgende aflevering (half gekeken of eerste onbekeken)
@@ -1643,3 +1635,86 @@ private fun LanguageVersionChip(v: ContentLanguage.Version, onClick: () -> Unit)
 
 /** Build 175: bevestiging bij Hele serie downloaden ([download]) of de downloads van de serie verwijderen ([delete], id's) */
 private data class DownloadConfirm175(val download: List<PlayableItem> = emptyList(), val delete: List<String> = emptyList())
+
+
+/** Build 200: aflevering telt als bekeken (bekeken of vanaf 95% gekeken). */
+private fun episodeDone(e: Episode, imdb: String?, progress: Map<String, ProgressEntry>): Boolean =
+    Playables.isWatched(e, imdb) || (progress[e.id]?.fraction ?: 0.0) >= 0.95
+
+/** Build 200: een rij in de seizoenkeuze. */
+private data class SeasonRow(val season: Int, val watched: Int, val total: Int)
+
+/** Build 200: statusregel van een seizoen in de seizoenkeuze. */
+private fun seasonStatus(r: SeasonRow): String = when (Build200Logic.seasonState(r.watched, r.total)) {
+    Build200Logic.SeasonState.ALL -> L("All watched")
+    Build200Logic.SeasonState.PARTIAL -> L("%d of %d watched", r.watched, r.total)
+    Build200Logic.SeasonState.NONE -> L("Not watched yet")
+}
+
+/** Build 200: seizoenknop. Geen rand: op tv wordt de focus een witte gevulde pil die iets groter wordt. */
+@Composable
+private fun SeasonPill(text: String, hasMenu: Boolean, tv: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val lit = tv && focused
+    val fg = if (lit) Color.Black else Color.White
+    Row(
+        Modifier.onFocusChanged { focused = it.hasFocus }.focusLift(1.08f) { onClick() }
+            .clip(RoundedCornerShape(50)).background(if (lit) Color.White else Color.White.copy(alpha = 0.12f))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, color = fg, fontSize = tsp(16), fontWeight = FontWeight.SemiBold)
+        if (hasMenu) {
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Default.KeyboardArrowDown, null, tint = fg, modifier = Modifier.size(tvs(18)))
+        }
+    }
+}
+
+/** Build 200: seizoenkeuze met status per rij: tv/desktop als menu onder de knop, telefoon als bottom sheet. */
+@Composable
+private fun SeasonPicker(open: Boolean, rows: List<SeasonRow>, selected: Int, tv: Boolean, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
+    if (!open) return
+    if (tv) {
+        DropdownMenu(expanded = true, onDismissRequest = onDismiss, modifier = Modifier.background(Theme.elevated).heightIn(max = 460.dp)) {
+            val fr = remember { FocusRequester() }
+            rows.forEach { r ->
+                val isSel = r.season == selected
+                DropdownMenuItem(
+                    text = { SeasonRowText(r) },
+                    trailingIcon = { if (Build200Logic.seasonState(r.watched, r.total) == Build200Logic.SeasonState.ALL) Icon(Icons.Default.Check, null, tint = Theme.red) },
+                    onClick = { onSelect(r.season) },
+                    modifier = if (isSel) Modifier.focusRequester(fr) else Modifier
+                )
+            }
+            LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
+        }
+    } else {
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            (LocalView.current.parent as? DialogWindowProvider)?.window?.setGravity(android.view.Gravity.BOTTOM)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Theme.elevated)
+                    .navigationBarsPadding().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)
+            ) {
+                rows.forEach { r ->
+                    Row(
+                        Modifier.fillMaxWidth().focusLift(1f) { onSelect(r.season) }.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.weight(1f)) { SeasonRowText(r) }
+                        if (Build200Logic.seasonState(r.watched, r.total) == Build200Logic.SeasonState.ALL) Icon(Icons.Default.Check, null, tint = Theme.red)
+                        else if (r.season == selected) Icon(Icons.Default.Check, null, tint = Theme.secondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeasonRowText(r: SeasonRow) {
+    Column {
+        Text(L("Season %d", r.season), color = Color.White, fontSize = tsp(15), fontWeight = FontWeight.SemiBold)
+        Text(seasonStatus(r), color = Theme.secondary, fontSize = tsp(12))
+    }
+}

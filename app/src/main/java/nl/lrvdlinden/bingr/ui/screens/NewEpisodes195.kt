@@ -40,6 +40,9 @@ object NewEpisodes {
     /** Sleutel per server én serie: dezelfde id op twee servers is niet dezelfde serie. */
     private fun skey(s: Series) = "${(s.sourceID ?: Playlists.source?.id ?: "").lowercase()}|${s.id}"
 
+    /** Build 200: de nu bekende afleveringen van een serie (leeg = nog niet bekend), voor "bekeken". */
+    fun known(s: Series): List<Episode> = epsOf(s, Playlists.source?.id)
+
     /** Afleveringen van de eigen server van de serie; de cache van de actieve server alleen voor series van die server (id's kunnen botsen). */
     private fun epsOf(s: Series, pid: String?): List<Episode> {
         if (s.episodes.isNotEmpty()) return s.episodes
