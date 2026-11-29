@@ -37,6 +37,47 @@ object Build197Logic {
         fun isLegacy(symbol: String): Boolean = symbol.isNotEmpty() && symbol !in keys && !symbol.startsWith("kid")
     }
 
+    /** Programma-afbeelding uit de gids (XMLTV <icon src>). */
+    object Images {
+        /** Alleen een bruikbaar http(s)-adres (geen data:, geen lege of te lange tekst), anders null. */
+        fun clean(src: String?): String? {
+            val t = src?.trim() ?: return null
+            if (t.isEmpty() || t.length > 600 || t.any { it.isWhitespace() }) return null
+            val l = t.lowercase()
+            return if (l.startsWith("http://") || l.startsWith("https://")) t else null
+        }
+    }
+
+    /** Donkere tegel met een eigen kleur per zender (zonder programma-afbeelding), stabiel per naam. */
+    object Tile {
+        /** Tint als ARGB-getal: tint(naam) is altijd donker (waarde 0,24), tint per zendernaam gespreid over de kleurencirkel. */
+        fun tint(name: String): Int {
+            val h = ((name.trim().lowercase().hashCode().toLong() and 0x7fffffffL) % 360L).toInt()
+            return hsv(h.toFloat(), 0.5f, 0.26f)
+        }
+
+        fun hsv(h: Float, s: Float, v: Float): Int {
+            val c = v * s
+            val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+            val m = v - c
+            val (r, g, b) = when {
+                h < 60f -> Triple(c, x, 0f)
+                h < 120f -> Triple(x, c, 0f)
+                h < 180f -> Triple(0f, c, x)
+                h < 240f -> Triple(0f, x, c)
+                h < 300f -> Triple(x, 0f, c)
+                else -> Triple(c, 0f, x)
+            }
+            fun ch(f: Float) = ((f + m) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (ch(r) shl 16) or (ch(g) shl 8) or ch(b)
+        }
+    }
+
+    /** Dagenrij van de gids: dagen vóór vandaag iets donkerder dan de dagen erna. */
+    object Days {
+        fun isPast(offset: Int): Boolean = offset < 0
+    }
+
     /** Zelfde bereiken als tools/check_no_emoji.py: emoji, pictogrammen, symbolen, variatiekeuze en vlag-indicatoren. */
     fun hasEmoji(text: String): Boolean {
         var i = 0

@@ -59,6 +59,7 @@ object XMLTVParser {
             var end = 0L
             var title = ""
             var desc = ""
+            var image: String? = null
             val text = StringBuilder()
 
             var ev = p.eventType
@@ -71,8 +72,11 @@ object XMLTVParser {
                             val s = date(p.getAttributeValue(null, "start"))
                             val e = date(p.getAttributeValue(null, "stop"))
                             if (ch != null && s != null && e != null) {
-                                channel = ch; start = s; end = e; title = ""; desc = ""
+                                channel = ch; start = s; end = e; title = ""; desc = ""; image = null
                             } else channel = null
+                        } else if (p.name == "icon" && channel != null && image == null) {
+                            // build 197: afbeelding van het programma (alleen binnen <programme>, niet het zenderlogo)
+                            image = Build197Logic.Images.clean(p.getAttributeValue(null, "src"))
                         }
                     }
                     XmlPullParser.TEXT -> text.append(p.text ?: "")
@@ -84,7 +88,7 @@ object XMLTVParser {
                             if (c != null && end >= lower && start <= upper &&
                                 Build178Logic.keep(start, end, now, maxOf(daysBack, minOf(back[c] ?: 0, Build178Logic.MAX_BACK)), daysAhead)) {
                                 programs.getOrPut(c) { ArrayList() }.add(
-                                    EPGProgram(channelID = c, title = title, description = desc.ifEmpty { null }, start = start, end = end)
+                                    EPGProgram(channelID = c, title = title, description = desc.ifEmpty { null }, start = start, end = end, image = image)
                                 )
                             }
                             channel = null

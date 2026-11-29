@@ -36,6 +36,24 @@ fun main() {
     eq("alle oude emoji omgezet", old.all { A.canonical(cp(it)) in A.keys }, true)
     eq("oude emoji omgezet zonder terugval", old.count { A.canonical(cp(it)) == "tv" }, 1)
 
+
+    // programma-afbeelding en tegelkleur
+    val I = Build197Logic.Images
+    eq("afbeelding https", I.clean(" https://x.nl/a.jpg "), "https://x.nl/a.jpg")
+    eq("afbeelding http", I.clean("http://x.nl/a.jpg"), "http://x.nl/a.jpg")
+    eq("afbeelding data", I.clean("data:image/png;base64,AAAA"), null)
+    eq("afbeelding leeg", I.clean("  "), null)
+    eq("afbeelding null", I.clean(null), null)
+    eq("afbeelding spatie", I.clean("https://x.nl/a b.jpg"), null)
+    val T = Build197Logic.Tile
+    eq("tint stabiel", T.tint("NPO 1"), T.tint(" npo 1 "))
+    val tints = listOf("NPO 1", "NPO 2", "RTL 4", "SBS6", "Veronica", "Net5", "Discovery", "Eurosport", "Ziggo Sport", "Comedy Central").map { T.tint(it) }.toSet()
+    eq("tinten verschillen", tints.size >= 7, true)
+    eq("tint donker", listOf("A", "BBC", "CNN", "Q").all { n -> val c = T.tint(n); maxOf((c shr 16) and 255, (c shr 8) and 255, c and 255) <= 70 }, true)
+    eq("tint ondoorzichtig", (T.tint("X") ushr 24), 255)
+    eq("dag voor vandaag", Build197Logic.Days.isPast(-1), true)
+    eq("vandaag niet voorbij", Build197Logic.Days.isPast(0), false)
+
     val E = Build197Logic::hasEmoji
     eq("gewone tekst", E("Bingr: Terugkijken, 12 van 24 · A–Z « » •"), false)
     eq("menupad met pijl mag", E("Mijn Bingr → PIN code"), false)

@@ -217,6 +217,8 @@ data class EPGProgram(
     val end: Long,
     /** Build 178: terug te kijken volgens de server (Xtream has_archive); null = onbekend (dan de termijn van de zender) */
     val archive: Boolean? = null,
+    /** Build 197: afbeelding van het programma (XMLTV <icon src>), alleen een http(s)-adres; null = geen. Oude caches hebben hem niet (default null). */
+    val image: String? = null,
 ) {
     val id: String get() = "$channelID-${start / 1000}"
     /** Build 153: titel zoals de app hem toont (taal- en pipe-aanduidingen weg). */
