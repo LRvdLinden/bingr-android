@@ -4,8 +4,37 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per build, ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
-## Versie 1.1.3 · Build 200
+## Versie 1.1.3 · Build 201
 _29 november 2026_
+
+### Alle apps en de website
+
+**Nieuw**
+
+- Een rode banner "Nieuwe aflevering(en)" op de cover in Verder kijken en Mijn lijst.
+- Live TV heeft nu een eigen categorie Terugkijken met alle zenders waarvan je kunt terugkijken. Heeft een zender zelf geen terugkijken, maar een gelijke zender op dezelfde server wel, dan kijk je via die zender terug (klokje en Vanaf het begin kijken in alle categorieën).
+
+**Verbeterd**
+
+- Live TV-gids opgeruimd: één menuknop met Alle zenders (kies een andere categorie), Radio, Multiview en Lijstweergave, een aparte zoekknop, alleen de gekozen dag als pil en alleen de dagen waarvan terugkijk-historie is. Programmategels tonen een afbeelding van het programma waar de gids die meegeeft.
+- Nergens meer emoji's: pictogrammen in de app zijn nu echte iconen.
+- Verder kijken: de tegel Nieuwe aflevering werkt nu voor alle series in je lijst op al je servers, ook als je een eerdere aflevering hebt overgeslagen, en wordt elke 2 uur ververst.
+
+**Opgelost**
+
+- Terugkijken uit de gids: je kunt nu spoelen (balk slepen, 10 seconden terug of vooruit, naar een tijdstip), ook bij zenders waarvan de server geen duur meegeeft
+
+### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
+
+**Nieuw**
+
+- Verder kijken: staat een serie in je lijst, heb je hem bij en is er een nieuwe aflevering die je nog niet zag, dan staat die erin als volgende.
+
+### tvOS, Android, Android TV, Windows en Website
+
+**Verbeterd**
+
+- Live TV-gids, weergave Nu: heeft de gids zelf geen afbeelding bij een programma, dan toont Bingr een passende afbeelding van de serie of film (nooit bij nieuws, weer en sport). Het Nu-programma wordt elke minuut bijgewerkt.
 
 ### Android en Website
 
@@ -17,6 +46,7 @@ _29 november 2026_
 
 **Opgelost**
 
+- Mijn lijst: een film of serie van een andere server dan de open server wordt bij Afspelen in het menu nu eerst van zijn eigen server geladen, in plaats van dat er niets gebeurt.
 - Een account zonder plan komt na inloggen of aanmaken meteen bij het kiezen van een plan uit en kan niets anders: geen server toevoegen, niets afspelen en geen instellingen, alleen uitloggen.
 
 ### Android, Android TV, Windows en Website
@@ -30,6 +60,7 @@ _29 november 2026_
 
 - Een serie krijgt het vinkje "bekeken" niet meer (of niet meer terug) als er een nieuwe, onbekeken aflevering is. Zodra er een aflevering bijkomt, staat de serie weer als niet bekeken en komt de teller "N bekeken" terug.
 - Alle teksten van de nieuwste builds staan nu in alle talen van Bingr (Arabisch, Chinees, Duits, Frans, Italiaans, Nederlands, Pools, Portugees, Spaans, Turks en Engels), ook de foutmeldingen, het afspeelvenster en de meldingen bij andere servers.
+- Verder kijken: een tegel "Nieuwe aflevering" speelt nu altijd de nieuwe aflevering af, vanaf het begin en via de server waar de serie vandaan komt, zonder van server te wisselen. Lukt dat niet, dan opent de seriepagina in plaats van dat er niets gebeurt. Op het web opende de tegel alleen de seriepagina; nu start de aflevering meteen.
 
 ### Android TV
 
@@ -39,88 +70,19 @@ _29 november 2026_
 
 ### Server
 
+**Nieuw**
+
+- Een account dat een plan nodig heeft maar er nog geen heeft, krijgt een herinnering om een plan te kiezen (na 24 uur) en een laatste waarschuwing (na 40 uur). Is er na 48 uur nog steeds geen plan gekozen, dan wordt het account met alles erin verwijderd. Met een abonnement krijg je 3 dagen gratis proberen.
+
 **Verbeterd**
 
 - De nieuwsbrief met nieuwe en populaire films en series komt nu één keer per week, op zondag, in plaats van op woensdag en zondag. Een zondag die al is verstuurd, gaat niet nog een keer. De tekst in de welkomstmail is aangepast.
+- Intro overslaan: Bingr vraagt naast TheIntroDB nu ook introdb.app als de intro-tijden van een aflevering daar ontbreken (bijvoorbeeld bij nieuwere series).
 
 **Opgelost**
 
 - Geen Chinese, Japanse, Koreaanse of andere niet-Latijnse tekens meer in de nieuwsbrief en het maandoverzicht: een titel met zulke tekens wordt vervangen door de originele Latijnse titel of overgeslagen, en omschrijvingen en genres met zulke tekens blijven weg.
-
-## Versie 1.1.3 · Build 199
-_29 november 2026_
-
-### Android en Android TV
-
-**Opgelost**
-
-- Mijn lijst: een film of serie van een andere server dan de open server wordt bij Afspelen in het menu nu eerst van zijn eigen server geladen, in plaats van dat er niets gebeurt.
-
-### Android, Android TV, Windows en Website
-
-**Opgelost**
-
-- Verder kijken: een tegel "Nieuwe aflevering" speelt nu altijd de nieuwe aflevering af, vanaf het begin en via de server waar de serie vandaan komt, zonder van server te wisselen. Lukt dat niet, dan opent de seriepagina in plaats van dat er niets gebeurt. Op het web opende de tegel alleen de seriepagina; nu start de aflevering meteen.
-
-## Versie 1.1.3 · Build 198
-_29 november 2026_
-
-### tvOS, Android, Android TV, Windows en Website
-
-**Verbeterd**
-
-- Live TV-gids, weergave Nu: heeft de gids zelf geen afbeelding bij een programma, dan toont Bingr een passende afbeelding van de serie of film (nooit bij nieuws, weer en sport). Het Nu-programma wordt elke minuut bijgewerkt.
-
-### Server
-
-**Verbeterd**
-
-- Intro overslaan: Bingr vraagt naast TheIntroDB nu ook introdb.app als de intro-tijden van een aflevering daar ontbreken (bijvoorbeeld bij nieuwere series).
-
-## Versie 1.1.3 · Build 197
-_29 november 2026_
-
-### Alle apps en de website
-
-**Verbeterd**
-
-- Live TV-gids opgeruimd: één menuknop met Alle zenders (kies een andere categorie), Radio, Multiview en Lijstweergave, een aparte zoekknop, alleen de gekozen dag als pil en alleen de dagen waarvan terugkijk-historie is. Programmategels tonen een afbeelding van het programma waar de gids die meegeeft.
-- Nergens meer emoji's: pictogrammen in de app zijn nu echte iconen.
-
-## Versie 1.1.3 · Build 196
-_28 november 2026_
-
-### Alle apps en de website
-
-**Nieuw**
-
-- Een rode banner "Nieuwe aflevering(en)" op de cover in Verder kijken en Mijn lijst.
-
-**Verbeterd**
-
-- Verder kijken: de tegel Nieuwe aflevering werkt nu voor alle series in je lijst op al je servers, ook als je een eerdere aflevering hebt overgeslagen, en wordt elke 2 uur ververst.
-
-## Versie 1.1.3 · Build 195
-_28 november 2026_
-
-### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
-
-**Nieuw**
-
-- Verder kijken: staat een serie in je lijst, heb je hem bij en is er een nieuwe aflevering die je nog niet zag, dan staat die erin als volgende.
-
-## Versie 1.1.3 · Build 194
-_28 november 2026_
-
-### Alle apps en de website
-
-**Nieuw**
-
-- Live TV heeft nu een eigen categorie Terugkijken met alle zenders waarvan je kunt terugkijken. Heeft een zender zelf geen terugkijken, maar een gelijke zender op dezelfde server wel, dan kijk je via die zender terug (klokje en Vanaf het begin kijken in alle categorieën).
-
-**Opgelost**
-
-- Terugkijken uit de gids: je kunt nu spoelen (balk slepen, 10 seconden terug of vooruit, naar een tijdstip), ook bij zenders waarvan de server geen duur meegeeft
+- Een account zonder plan kan ook niet meer via de server een nieuwe server toevoegen of een tv koppelen (foutmelding activation_required), zoals de apps al niets konden zonder plan.
 
 ## Versie 1.1.2 · Build 193
 _28 november 2026_
