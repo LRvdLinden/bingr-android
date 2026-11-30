@@ -90,9 +90,11 @@ object Watched {
 
     fun isWatched(m: Movie, imdb: String?): Boolean {
         val keys = movieLookup(m, imdb)
-        if (localDecide(listOf(m.id) + keys)) return true
-        if (traktOn) { val t = Trakt.watchedKeys; if (t.isNotEmpty()) for (k in keys) if (k in t) return true }
-        return false
+        val local = localDecide(listOf(m.id) + keys)
+        if (local) return true
+        // build 206: lokaal is leidend; Trakt is een extra laag (TraktAuditLogic.watchedWith)
+        val t = if (traktOn) Trakt.watchedKeys else emptySet()
+        return TraktAuditLogic.watchedWith(local, traktOn, t.isNotEmpty() && keys.any { it in t })
     }
 
     fun isWatched(e: Episode, imdb: String?): Boolean {
@@ -101,8 +103,8 @@ object Watched {
         val forms = showForms(s, imdb)
         val se = "${e.season}-${e.number}"
         if (localDecide(own + forms.map { "w:e:$it|$se" })) return true
-        if (traktOn) { val t = Trakt.showEpisodes; for (f in forms) if (t[f]?.contains(se) == true) return true }
-        return false
+        val t = if (traktOn) Trakt.showEpisodes else emptyMap()
+        return TraktAuditLogic.watchedWith(false, traktOn, forms.any { t[it]?.contains(se) == true })
     }
 
     /** Seizoen-aflevering ("1-2") van alles wat van deze serie gezien is (Trakt + lokaal, alle servers). */

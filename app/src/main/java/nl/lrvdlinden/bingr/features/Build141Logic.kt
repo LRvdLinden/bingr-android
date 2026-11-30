@@ -195,14 +195,16 @@ object Build141Logic {
     // MARK: vaste hosts
 
     object TrustedHosts {
-        val traktOAuth = listOf("https://api.trakt.tv", "https://auth.trakt.tv")
+        /** Build 206: auth.trakt.tv eerst (device code, token, verversen, intrekken); api.trakt.tv alleen als terugval. */
+        val traktOAuth = listOf("https://auth.trakt.tv", "https://api.trakt.tv")
         const val OPENSUBTITLES_DEFAULT = "api.opensubtitles.com"
 
-        /** Trakt-OAuth-host: alleen een uit [traktOAuth], anders de standaard. */
-        fun traktOAuthBase(stored: String?): String {
-            val s = stored?.trim()?.trimEnd('/')?.lowercase(Locale.ROOT)
-            return traktOAuth.firstOrNull { it == s } ?: traktOAuth[0]
-        }
+        /**
+         * Trakt-OAuth-host: altijd auth.trakt.tv. Een opgeslagen of gesynchroniseerde oude host (api.trakt.tv, van vóór
+         * build 206) wint niet meer; [stored] blijft voor aanroepers die er nog een meegeven.
+         */
+        @Suppress("UNUSED_PARAMETER")
+        fun traktOAuthBase(stored: String?): String = traktOAuth[0]
 
         /**
          * OpenSubtitles-host (zonder https://, zoals de API `base_url` geeft): alleen opensubtitles.com of een subdomein

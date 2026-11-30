@@ -15,7 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -37,7 +39,6 @@ import java.util.concurrent.ConcurrentHashMap
 object Trakt {
     private const val BASE = "https://api.trakt.tv"
     private const val TOKEN_KEY = "trakt.tokens"
-    private val oauthHosts = listOf("https://api.trakt.tv", "https://auth.trakt.tv")
     /** Redirect-URI's zoals ze bij de Trakt-app geregistreerd kunnen zijn (nodig bij verversen). */
     val redirectURIs = listOf("https://github.com/LRvdLinden/iptv-ios-appletv", "urn:ietf:wg:oauth:2.0:oob")
 
@@ -103,7 +104,7 @@ object Trakt {
 
     private class NotLoggedIn : Exception(L("Not signed in to Trakt."))
     /** Build 173: Trakt weigert het token blijvend (opnieuw inloggen nodig). */
-    private class ReauthRequired : ServiceException(L("Sign in to Trakt again"))
+    private class ReauthRequired : ServiceException(L("Link with Trakt again"))
     /** Build 173: 423, het Trakt-account is vergrendeld. */
     private class AccountLocked : ServiceException(L("Your Trakt account is locked. Check trakt.tv."))
 
@@ -137,7 +138,7 @@ object Trakt {
     private fun updateWarning() {
         val since = if (Prefs.has(FAILING_SINCE)) Prefs.long(FAILING_SINCE) else null
         lastError = if (!Build173PlayerLogic.traktShowWarning(failure, since, System.currentTimeMillis())) null else when (failure) {
-            Build173PlayerLogic.TraktFailure.REAUTH -> L("Sign in to Trakt again")
+            Build173PlayerLogic.TraktFailure.REAUTH -> L("Link with Trakt again")
             Build173PlayerLogic.TraktFailure.LOCKED -> L("Your Trakt account is locked. Check trakt.tv.")
             else -> L("Trakt: could not connect")
         }
@@ -213,10 +214,9 @@ object Trakt {
     private fun saveTokens(t: Tokens?) =
         Store.setSecret(TOKEN_KEY, t?.let { Http.json.encodeToString(Tokens.serializer(), it) })
 
-    // build 141: alleen api.trakt.tv / auth.trakt.tv (tokens en client-id gaan nooit naar een andere host)
-    private var oauthBase: String
-        get() = Build141Logic.TrustedHosts.traktOAuthBase(Prefs.string("trakt.oauthHost"))
-        set(v) = Prefs.put("trakt.oauthHost", Build141Logic.TrustedHosts.traktOAuthBase(v))
+    // build 141: alleen auth.trakt.tv / api.trakt.tv (tokens en client-id gaan nooit naar een andere host).
+    // Build 206: OAuth gaat naar auth.trakt.tv; api.trakt.tv alleen als terugval (zie oauthPost). Een in een eerdere build
+    // opgeslagen host (api.trakt.tv, pref trakt.oauthHost) wordt niet meer gelezen en wint dus niet meer.
 
     /**
      * Trakt hoort bij het hoofdaccount: andere kijkprofielen zien geen Trakt-vinkjes, -voortgang of -aanbevelingen
@@ -274,7 +274,8 @@ object Trakt {
     }
 
     private val apiHeaders: Map<String, String>
-        get() = mapOf("trakt-api-version" to "2", "trakt-api-key" to Secrets.traktClientID)
+        get() = mapOf("trakt-api-version" to "2", "trakt-api-key" to Secrets.traktClientID,
+            "User-Agent" to TraktAuditLogic.userAgent(BuildConfig.VERSION_NAME))
 
     /** Body met client_secret alleen als de app er (nog) een heeft. */
     private fun oauthBody(extra: Map<String, String>): JsonObject = buildJsonObject {
@@ -283,8 +284,22 @@ object Trakt {
         if (Secrets.isSet(Secrets.traktClientSecret)) put("client_secret", Secrets.traktClientSecret)
     }
 
-    private suspend fun oauthPost(path: String, body: JsonObject, host: String? = null): Http.Response =
-        Http.request((host ?: oauthBase) + path, method = "POST", headers = apiHeaders, jsonBody = body.toString())
+    /**
+     * Build 206: OAuth-aanvraag naar auth.trakt.tv. Alleen bij een netwerkfout of een 5xx valt hij terug op api.trakt.tv;
+     * een echt antwoord (ook 400 `invalid_grant`) wordt niet bij de andere host herhaald.
+     */
+    private suspend fun oauthPost(path: String, body: JsonObject): Http.Response {
+        var last: Http.Response? = null
+        var err: Exception? = null
+        for (h in Build141Logic.TrustedHosts.traktOAuth) {
+            try {
+                val r = Http.request(h + path, method = "POST", headers = apiHeaders, jsonBody = body.toString())
+                if (!TraktAuditLogic.oauthFallback(r.code)) return r
+                last = r; err = null
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { err = e }
+        }
+        return last ?: throw (err ?: java.io.IOException("Trakt"))
+    }
 
     suspend fun startLogin(): DeviceCode {
         verifier = randomVerifier()
@@ -292,25 +307,13 @@ object Trakt {
             put("client_id", Secrets.traktClientID)
             put("code_challenge", challenge(verifier)); put("code_challenge_method", "S256")
         }
-        var lastStatus = 0
-        var lastError: Exception? = null
-        for (h in oauthHosts) {
-            try {
-                val r = oauthPost("/oauth/device/code", body, h)
-                if (r.ok) {
-                    val j = runCatching { Http.json.parseToJsonElement(r.body) }.getOrNull()
-                    val dc = j.jS("device_code"); val uc = j.jS("user_code")
-                    if (dc != null && uc != null) {
-                        oauthBase = h
-                        return DeviceCode(dc, uc, j.jS("verification_url") ?: "https://trakt.tv/activate",
-                            j.jI("expires_in") ?: 600, j.jI("interval") ?: 5)
-                    }
-                }
-                lastStatus = r.code
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { lastError = e }
-        }
-        if (lastStatus == 0 && lastError != null) throw lastError
-        throw Net.statusError(lastStatus, "Trakt")
+        val r = oauthPost("/oauth/device/code", body)
+        if (!r.ok) throw Net.statusError(r.code, "Trakt")
+        val j = runCatching { Http.json.parseToJsonElement(r.body) }.getOrNull()
+        val dc = j.jS("device_code"); val uc = j.jS("user_code")
+        if (dc == null || uc == null) throw Net.decoding("device code")
+        return DeviceCode(dc, uc, j.jS("verification_url") ?: "https://trakt.tv/activate",
+            j.jI("expires_in") ?: 600, j.jI("interval") ?: 5)
     }
 
     /** Pollt tot de gebruiker de code heeft bevestigd op trakt.tv/activate; daarna ingelogd + gesynchroniseerd. */
@@ -420,6 +423,8 @@ object Trakt {
         var lastCode = 0
         // build 173: per poging de status (null = netwerkfout), om "opnieuw inloggen" van "later opnieuw" te scheiden
         val statuses = ArrayList<Int?>()
+        // build 206: ook de body van een mislukte aanvraag bewaren (invalid_grant = opnieuw koppelen)
+        val bodies = ArrayList<String?>()
         for (redirect in redirectURIs) {
             val r = try {
                 oauthPost("/oauth/token", oauthBody(mapOf(
@@ -427,6 +432,7 @@ object Trakt {
             } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             lastCode = r?.code ?: lastCode
             statuses += r?.code
+            bodies += r?.takeIf { !it.ok }?.body
             val n = if (r?.code == 200) parseTokens(r.body) else null
             if (n != null) {
                 saveTokens(n.copy(username = t.username))
@@ -449,7 +455,8 @@ object Trakt {
         // nooit null in het account: de koppeling blijft staan, alleen deze aanvraag mislukt
         // build 173: geen melding hier (alleen bij een blijvende fout, zie noteFailure)
         if (failed == null && t.expiresAt > now) return@withLock t.accessToken
-        if (Build173PlayerLogic.traktRefreshFailure(statuses) == Build173PlayerLogic.TraktFailure.REAUTH) throw ReauthRequired()
+        if (Build173PlayerLogic.traktRefreshFailure(statuses) == Build173PlayerLogic.TraktFailure.REAUTH ||
+            TraktAuditLogic.refreshNeedsReauth(statuses, bodies)) throw ReauthRequired()
         throw ServiceException(L("Trakt refused the connection (%d).", lastCode))
     }
 
@@ -528,7 +535,12 @@ object Trakt {
         justSyncedJob?.cancel(); justSynced = false
         val started = System.currentTimeMillis()
         try {
-            val act = get("/sync/last_activities").jS("all")
+            val actJ = get("/sync/last_activities")
+            // build 206: per onderdeel vergelijken (gezien, gepauzeerd, watchlist) in plaats van alleen `all`
+            val act = TraktAuditLogic.activitySignature(actJ.jS("all"), listOf(
+                actJ.jO("movies").jS("watched_at"), actJ.jO("episodes").jS("watched_at"),
+                actJ.jO("movies").jS("paused_at"), actJ.jO("episodes").jS("paused_at"),
+                actJ.jO("watchlist").jS("updated_at")))
             if (!force && act != null && act == lastActivity && (watchedMovies.isNotEmpty() || watchedEpisodes.isNotEmpty())) {
                 lastRefresh = System.currentTimeMillis()
                 noteSuccess()
@@ -918,6 +930,8 @@ object Trakt {
         if (!flushLock.tryLock()) return
         try {
             val Q = Build154Logic.Queue
+            // build 206: dezelfde play (titel/aflevering + watched_at) niet twee keer naar Trakt in één ronde
+            val sentPlays = HashSet<String>()
             for (e in Q.due(synchronized(queueSync) { queue }, System.currentTimeMillis())) {
                 val t = runCatching { Http.json.parseToJsonElement(e.body) }.getOrNull() as? JsonObject
                 if (t == null) { synchronized(queueSync) { queue = Q.done(queue, e.id) }; continue }
@@ -940,6 +954,14 @@ object Trakt {
                     continue
                 }
                 val add = e.op == "add"
+                if (add) {
+                    val idKey = ids.imdb ?: ids.tmdb?.toString() ?: "t:" + title.lowercase() + "|" + (t.jI("year") ?: 0)
+                    if (TraktAuditLogic.alreadySent(sentPlays, TraktAuditLogic.playKeys(idKey, eps, t.jS("at") ?: ""))) {
+                        synchronized(queueSync) { queue = Q.done(queue, e.id) }
+                        saveQueue()
+                        continue
+                    }
+                }
                 val body = historyBody(ids, eps, add, t.jS("at") ?: isoNow())
                 val r = try { postRaw(if (add) "/sync/history" else "/sync/history/remove", body) }
                     catch (ex: CancellationException) { throw ex } catch (ex: Exception) { null }
@@ -1041,6 +1063,8 @@ object Trakt {
                     runCatching { Http.json.parseToJsonElement(r.body).jS("action") }.getOrNull() == "scrobble"
                 r.code == 409 -> countedByTrakt = a == Scrobble.STOP && p >= 80.0   // net al gescrobbeld
                 r.code == 404 -> result = ScrobbleResult.NOT_FOUND
+                // build 206: een stop onder 1% geeft 422: bewust overgeslagen, geen fout
+                TraktAuditLogic.scrobbleStopIgnorable(a.name, r.code, p) -> result = ScrobbleResult.SKIPPED
                 else -> { result = ScrobbleResult.FAILED; noteFailure(Net.statusError(r.code, r.body)) }
             }
         } catch (ex: CancellationException) {
@@ -1055,6 +1079,7 @@ object Trakt {
         }
         val watched = queuedWatch != null
         when {
+            result == ScrobbleResult.SKIPPED -> {}
             result == ScrobbleResult.FAILED -> lastScrobble = L("Could not reach Trakt for %@", name)
             result == ScrobbleResult.NOT_FOUND -> lastScrobble = L("Not found on Trakt: %@", name)
             a == Scrobble.STOP -> lastScrobble =
@@ -1162,6 +1187,80 @@ object Trakt {
         return r.jItems.mapNotNull { media(it.jO("movie") ?: it.jO("show")) }
     }
     suspend fun trending(shows: Boolean): List<ExternalTitle> = titles(trendingMedia(shows))
+
+    // MARK: build 206: beoordelingen (publiek endpoint, zonder token; Trakt is alleen verrijking)
+
+    @Serializable
+    private data class RatingsStored(val at: Long, val b: String)
+    private val ratingsMem = ConcurrentHashMap<String, RatingsStored>()
+    private var ratingsLoaded = false
+    @Volatile private var ratingsBlockedUntil = 0L
+    private val ratingsHistory = ArrayList<Long>()
+    private val ratingsFile: File get() = File(AppState.appContext.cacheDir, "trakt-ratings.json")
+
+    private fun plain(e: JsonElement?): Any? = when (e) {
+        null, is JsonNull -> null
+        is JsonObject -> e.entries.associate { it.key to plain(it.value) }
+        is JsonArray -> e.map { plain(it) }
+        is JsonPrimitive -> if (e.isString) e.content else e.content.toDoubleOrNull() ?: e.content
+        else -> null
+    }
+
+    private fun loadRatingsCache() {
+        if (ratingsLoaded) return
+        ratingsLoaded = true
+        runCatching {
+            Http.json.decodeFromString(kotlinx.serialization.builtins.MapSerializer(
+                kotlinx.serialization.serializer<String>(), RatingsStored.serializer()), ratingsFile.readText())
+        }.getOrNull()?.let { ratingsMem.putAll(it) }
+    }
+
+    private fun saveRatingsCache() {
+        val keep = ratingsMem.entries.sortedByDescending { it.value.at }.take(TraktRatingsLogic.MAX_CACHE).associate { it.key to it.value }
+        AppScope.launch(Dispatchers.IO) {
+            runCatching {
+                ratingsFile.writeText(Http.json.encodeToString(kotlinx.serialization.builtins.MapSerializer(
+                    kotlinx.serialization.serializer<String>(), RatingsStored.serializer()), keep))
+            }
+        }
+    }
+
+    /**
+     * Beoordelingen van Trakt voor [path] (zie [TraktRatingsLogic.path]): publiek, alleen `trakt-api-key`, ook zonder
+     * Trakt-account of inlog. Cache 12 uur op het apparaat (de limiet geldt per client-id en IP). Bij een fout, 429 (dan
+     * wachten tot Retry-After), geen match of null: de oude cache als die er is, anders null (het blok blijft weg;
+     * nooit een foutmelding). Raakt de lokale kijkstatus, de tokens en de wachtrij niet.
+     */
+    suspend fun ratings(path: String): TraktRatingsLogic.Result? {
+        if (!Secrets.isSet(Secrets.traktClientID)) return null
+        loadRatingsCache()
+        val now = System.currentTimeMillis()
+        val hit = ratingsMem[path]
+        fun parsed(s: RatingsStored?): TraktRatingsLogic.Result? =
+            s?.let { runCatching { TraktRatingsLogic.parse(plain(Http.json.parseToJsonElement(it.b))) }.getOrNull() }?.takeIf { !it.isEmpty }
+        if (hit != null && TraktRatingsLogic.cacheValid(hit.at, parsed(hit) != null, now)) return parsed(hit)
+        if (now < ratingsBlockedUntil) return parsed(hit)
+        // hooguit 450 aanvragen per 5 minuten (de limiet van Trakt geldt per client-id en IP)
+        synchronized(ratingsHistory) {
+            val keep = TraktRatingsLogic.prune(ratingsHistory, now)
+            ratingsHistory.clear(); ratingsHistory.addAll(keep)
+            if (!TraktRatingsLogic.allowRequest(ratingsHistory, now)) return parsed(hit)
+            ratingsHistory.add(now)
+        }
+        val url = Net.url(BASE + path, listOf("extended" to "all")) ?: return parsed(hit)
+        val r = try { Http.request(url, headers = headers(null)) }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { return parsed(hit) }
+        when {
+            r.code == 429 -> { ratingsBlockedUntil = now + TraktRatingsLogic.retryWaitMs(r.retryAfter); return parsed(hit) }
+            r.code == 404 -> { ratingsMem[path] = RatingsStored(now, "{}"); saveRatingsCache(); return null }
+            !r.ok -> return parsed(hit)
+        }
+        val s = RatingsStored(now, r.body)
+        val res = parsed(s)
+        ratingsMem[path] = s
+        saveRatingsCache()
+        return res
+    }
 
     // MARK: cache (zodat vinkjes direct zichtbaar zijn bij opstarten)
 

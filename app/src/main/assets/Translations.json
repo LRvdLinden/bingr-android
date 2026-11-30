@@ -1407,7 +1407,11 @@
   "Looking for this title on your other servers…": "جارٍ البحث عن هذا العنوان على خوادمك الأخرى…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: لا تتم المزامنة (الملف الرئيسي فقط يزامن)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: لا تتم المزامنة (يتطلب Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: لا تتم المزامنة (متوقف في الإعدادات)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: لا تتم المزامنة (متوقف في الإعدادات)",
+  "Link with Trakt again": "اربط حسابك بـ Trakt مرة أخرى",
+  "Ratings on Trakt": "التقييمات على Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "التقييمات من Trakt وTMDB وIMDb وMetacritic وRotten Tomatoes.",
+  "%@ votes": "%@ صوت"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2817,7 +2821,11 @@
   "Looking for this title on your other servers…": "Suche diesen Titel auf deinen anderen Servern …",
   "Trakt: not synced (only the main profile syncs)": "Trakt: nicht synchronisiert (nur das Hauptprofil synchronisiert)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: nicht synchronisiert (erfordert Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: nicht synchronisiert (in den Einstellungen ausgeschaltet)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: nicht synchronisiert (in den Einstellungen ausgeschaltet)",
+  "Link with Trakt again": "Erneut mit Trakt verknüpfen",
+  "Ratings on Trakt": "Bewertungen auf Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Bewertungen von Trakt, TMDB, IMDb, Metacritic und Rotten Tomatoes.",
+  "%@ votes": "%@ Stimmen"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4227,7 +4235,11 @@
   "Looking for this title on your other servers…": "Buscando este título en tus otros servidores…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: no sincronizado (solo el perfil principal sincroniza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: no sincronizado (requiere Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: no sincronizado (desactivado en Ajustes)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: no sincronizado (desactivado en Ajustes)",
+  "Link with Trakt again": "Vincular con Trakt de nuevo",
+  "Ratings on Trakt": "Valoraciones en Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Puntuaciones de Trakt, TMDB, IMDb, Metacritic y Rotten Tomatoes.",
+  "%@ votes": "%@ votos"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5637,7 +5649,11 @@
   "Looking for this title on your other servers…": "Recherche de ce titre sur tes autres serveurs…",
   "Trakt: not synced (only the main profile syncs)": "Trakt : non synchronisé (seul le profil principal synchronise)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt : non synchronisé (nécessite Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt : non synchronisé (désactivé dans les Réglages)"
+  "Trakt: not synced (turned off in Settings)": "Trakt : non synchronisé (désactivé dans les Réglages)",
+  "Link with Trakt again": "Associer à nouveau avec Trakt",
+  "Ratings on Trakt": "Notes sur Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Notes de Trakt, TMDB, IMDb, Metacritic et Rotten Tomatoes.",
+  "%@ votes": "%@ votes"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7047,7 +7063,11 @@
   "Looking for this title on your other servers…": "Ricerca di questo titolo sugli altri tuoi server…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: non sincronizzato (solo il profilo principale sincronizza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: non sincronizzato (richiede Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: non sincronizzato (disattivato nelle Impostazioni)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: non sincronizzato (disattivato nelle Impostazioni)",
+  "Link with Trakt again": "Collega di nuovo Trakt",
+  "Ratings on Trakt": "Valutazioni su Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Punteggi di Trakt, TMDB, IMDb, Metacritic e Rotten Tomatoes.",
+  "%@ votes": "%@ voti"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8458,7 +8478,11 @@
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin en Emby kunnen als afspeellijst worden toegevoegd.",
   "Trakt: not synced (only the main profile syncs)": "Trakt: niet gesynchroniseerd (alleen het hoofdprofiel synchroniseert)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: niet gesynchroniseerd (vereist Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: niet gesynchroniseerd (uitgezet in Instellingen)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: niet gesynchroniseerd (uitgezet in Instellingen)",
+  "Link with Trakt again": "Opnieuw koppelen met Trakt",
+  "Ratings on Trakt": "Beoordelingen op Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Scores van Trakt, TMDB, IMDb, Metacritic en Rotten Tomatoes.",
+  "%@ votes": "%@ stemmen"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9868,7 +9892,11 @@
   "Looking for this title on your other servers…": "Szukam tego tytułu na Twoich pozostałych serwerach…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: brak synchronizacji (synchronizuje tylko profil główny)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: brak synchronizacji (wymaga Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: brak synchronizacji (wyłączone w Ustawieniach)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: brak synchronizacji (wyłączone w Ustawieniach)",
+  "Link with Trakt again": "Połącz ponownie z Trakt",
+  "Ratings on Trakt": "Oceny na Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Oceny z Trakt, TMDB, IMDb, Metacritic i Rotten Tomatoes.",
+  "%@ votes": "Głosy: %@"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11278,7 +11306,11 @@
   "Looking for this title on your other servers…": "A procurar este título nos teus outros servidores…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: não sincronizado (só o perfil principal sincroniza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: não sincronizado (requer o Bingr Lifetime)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: não sincronizado (desativado nas Definições)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: não sincronizado (desativado nas Definições)",
+  "Link with Trakt again": "Associar ao Trakt novamente",
+  "Ratings on Trakt": "Avaliações no Trakt",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Pontuações do Trakt, TMDB, IMDb, Metacritic e Rotten Tomatoes.",
+  "%@ votes": "%@ votos"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12688,7 +12720,11 @@
   "Looking for this title on your other servers…": "Bu başlık diğer sunucularında aranıyor…",
   "Trakt: not synced (only the main profile syncs)": "Trakt: senkronize edilmiyor (yalnızca ana profil senkronize eder)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: senkronize edilmiyor (Bingr Lifetime gerekir)",
-  "Trakt: not synced (turned off in Settings)": "Trakt: senkronize edilmiyor (Ayarlar'da kapalı)"
+  "Trakt: not synced (turned off in Settings)": "Trakt: senkronize edilmiyor (Ayarlar'da kapalı)",
+  "Link with Trakt again": "Trakt ile yeniden eşleştir",
+  "Ratings on Trakt": "Trakt'taki puanlar",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Trakt, TMDB, IMDb, Metacritic ve Rotten Tomatoes puanları.",
+  "%@ votes": "%@ oy"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14098,6 +14134,10 @@
   "Looking for this title on your other servers…": "正在你的其他服务器上查找此标题…",
   "Trakt: not synced (only the main profile syncs)": "Trakt：未同步（仅主个人资料会同步）",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt：未同步（需要 Bingr Lifetime）",
-  "Trakt: not synced (turned off in Settings)": "Trakt：未同步（已在设置中关闭）"
+  "Trakt: not synced (turned off in Settings)": "Trakt：未同步（已在设置中关闭）",
+  "Link with Trakt again": "重新关联 Trakt",
+  "Ratings on Trakt": "Trakt 上的评分",
+  "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "评分来自 Trakt、TMDB、IMDb、Metacritic 和 Rotten Tomatoes。",
+  "%@ votes": "%@ 票"
  }
 }

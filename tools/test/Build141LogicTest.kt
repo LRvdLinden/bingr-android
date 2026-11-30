@@ -94,11 +94,12 @@ fun main() {
 
     // MARK: vaste hosts
     val H = Build141Logic.TrustedHosts
-    eq("trakt: api", H.traktOAuthBase("https://api.trakt.tv"), "https://api.trakt.tv")
+    eq("trakt: oude opgeslagen api-host wint niet", H.traktOAuthBase("https://api.trakt.tv"), "https://auth.trakt.tv")
     eq("trakt: auth", H.traktOAuthBase("https://auth.trakt.tv/"), "https://auth.trakt.tv")
-    eq("trakt: vreemde host", H.traktOAuthBase("https://evil.example"), "https://api.trakt.tv")
-    eq("trakt: http niet", H.traktOAuthBase("http://api.trakt.tv"), "https://api.trakt.tv")
-    eq("trakt: leeg", H.traktOAuthBase(null), "https://api.trakt.tv")
+    eq("trakt: vreemde host", H.traktOAuthBase("https://evil.example"), "https://auth.trakt.tv")
+    eq("trakt: http niet", H.traktOAuthBase("http://api.trakt.tv"), "https://auth.trakt.tv")
+    eq("trakt: leeg", H.traktOAuthBase(null), "https://auth.trakt.tv")
+    eq("trakt: terugval api", H.traktOAuth, listOf("https://auth.trakt.tv", "https://api.trakt.tv"))
     eq("os: standaard", H.openSubtitlesHost(null), "api.opensubtitles.com")
     eq("os: vip", H.openSubtitlesHost("vip-api.opensubtitles.com"), "vip-api.opensubtitles.com")
     eq("os: met https", H.openSubtitlesHost("https://api.opensubtitles.com/"), "api.opensubtitles.com")
