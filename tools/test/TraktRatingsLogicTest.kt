@@ -48,6 +48,21 @@ fun main() {
     eq("plat: imdb", flat.others.map { it.source + " " + it.text }, listOf("IMDb 6.5", "Rotten Tomatoes 82%"))
     eq("onder external", R.parse(mapOf("external" to mapOf("tmdb" to 7.7))).others.map { it.text }, listOf("7.7"))
     eq("buiten bereik", R.parse(mapOf("imdb" to 81.0, "metascore" to 250.0)).isEmpty, true)
+    // echte respons van Trakt (shows/nocturne/ratings?extended=all): alles bovenaan, links en state genegeerd
+    val real = R.parse(mapOf(
+        "trakt" to mapOf("rating" to 8.48202, "votes" to 751.0, "distribution" to mapOf("1" to 1.0, "10" to 302.0)),
+        "tmdb" to mapOf("rating" to 7.644, "votes" to 73.0, "link" to "https://www.themoviedb.org/tv/292741"),
+        "imdb" to mapOf("rating" to 7.4, "votes" to 5958.0, "link" to "https://www.imdb.com/title/tt0"),
+        "metascore" to mapOf("link" to "https://x", "rating" to 70.0),
+        "rotten_tomatoes" to mapOf("link" to "https://x", "rating" to 84.0, "state" to "fresh", "user_rating" to 60.0, "user_state" to "upright"),
+        "mal" to mapOf("rating" to null, "votes" to 0.0, "link" to null)))
+    eq("echt: trakt", real.trakt?.text, "8.5"); eq("echt: stemmen", real.trakt?.votes, 751)
+    eq("echt: bronnen", real.others.map { it.source + " " + it.text }, listOf("TMDB 7.6", "IMDb 7.4", "Metascore 70", "Rotten Tomatoes 84%"))
+    eq("echt: tmdb stemmen", real.others[0].votes, 73)
+    eq("echt: metascore zonder stemmen", real.others[2].votes, null)
+    eq("echt: RT publiek", real.others[3].audience, "60%")
+    eq("echt: mal null verborgen", real.others.any { it.source == "MyAnimeList" }, false)
+    eq("RT alleen publiek", R.parse(mapOf("rotten_tomatoes" to mapOf("rating" to null, "user_rating" to 55.0))).others.map { it.audience }, listOf("55%"))
     // klassiek antwoord zonder extended
     val classic = R.parse(mapOf("rating" to 8.0, "votes" to 50.0, "distribution" to dist))
     eq("klassiek: trakt", classic.trakt?.text, "8.0"); eq("klassiek: geen andere", classic.others.isEmpty(), true)

@@ -23,7 +23,8 @@ object TraktRatingsLogic {
     const val DEFAULT_WAIT_MS = 60_000L
     const val MAX_WAIT_MS = 3_600_000L
 
-    data class Entry(val source: String, val text: String, val score: Double, val votes: Int?, val distribution: List<Int>?)
+    data class Entry(val source: String, val text: String, val score: Double, val votes: Int?, val distribution: List<Int>?,
+                     /** Rotten Tomatoes: publiek-% (user_rating), naast het criticus-% in [text]; anders null */ val audience: String? = null)
     data class Result(val trakt: Entry?, val others: List<Entry>) {
         val isEmpty: Boolean get() = trakt == null && others.isEmpty()
     }
@@ -91,13 +92,18 @@ object TraktRatingsLogic {
     }
 
     private fun entry(key: String, v: Any?): Entry? {
-        val raw: Double?; var votes: Int? = null; var dist: List<Int>? = null
+        val raw: Double?; var votes: Int? = null; var dist: List<Int>? = null; var audience: String? = null
         if (v is Map<*, *>) {
+            // echte vorm: rotten_tomatoes {rating = criticus-%, state, user_rating = publiek-%, user_state, link}
+            if (key == "rotten_tomatoes") num(v["user_rating"])?.takeIf { it > 0.0 && it <= 100.0 }?.let { audience = Math.round(it).toString() + "%" }
             raw = num(v["rating"] ?: v["score"] ?: v["value"])
             votes = num(v["votes"])?.toInt()?.takeIf { it > 0 }
             dist = distribution(v["distribution"])
         } else raw = num(v)
-        if (raw == null || raw <= 0.0) return null
+        if (raw == null || raw <= 0.0) {
+            // alleen publiek-% bekend (geen criticus-%): toch tonen
+            return if (audience != null) Entry(NAMES.getValue(key), "-", 0.0, null, null, audience) else null
+        }
         val tens = key in TENS
         // zoals Apple: Trakt, TMDB, IMDb en MyAnimeList 0-10; Metascore en Rotten Tomatoes 0-100 (niet herschaald)
         val score = raw
@@ -107,7 +113,7 @@ object TraktRatingsLogic {
             key == "rotten_tomatoes" -> Math.round(score).toString() + "%"
             else -> Math.round(score).toString()
         }
-        return Entry(NAMES.getValue(key), text, score, votes, dist)
+        return Entry(NAMES.getValue(key), text, score, votes, dist, audience)
     }
 
     /** [root] = antwoord als Map/List/getal/tekst/null (zie Trakt.plain). */

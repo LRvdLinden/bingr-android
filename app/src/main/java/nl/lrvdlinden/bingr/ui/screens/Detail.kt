@@ -1430,7 +1430,7 @@ private fun TraktRatingsBlock206(
             }
         }
         if (others.isNotEmpty()) {
-            Text(others.joinToString("  ·  ") { it.source + " " + it.text }, color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold)
+            Text(others.joinToString("  ·  ") { it.source + " " + it.text + (it.audience?.let { a -> " (" + L("Audience") + " " + a + ")" } ?: "") }, color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold)
         }
         season?.let { (n, e) -> Text(L("Season %d", n) + ": " + e.text + (e.votes?.let { " (" + L("%@ votes", TraktRatingsLogic.votesText(it)) + ")" } ?: ""), color = Theme.secondary, fontSize = tsp(13)) }
         episode?.let { (s, n, e) -> Text(L("S%d:E%d · %@", s, n, e.text), color = Theme.secondary, fontSize = tsp(13)) }
