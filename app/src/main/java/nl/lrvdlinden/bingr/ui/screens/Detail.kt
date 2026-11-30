@@ -219,6 +219,23 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     @Suppress("UNUSED_VARIABLE") val thumbsVersion179 = Store.thumbs
     var ratings179 by remember(target.id) { mutableStateOf<List<Ratings179.R>>(emptyList()) }
     LaunchedEffect(target.id) { ratings179 = runCatching { Ratings179.load(target) }.getOrDefault(emptyList()) }
+    // build 206: beoordelingen zoals Trakt ze toont (publiek, zonder Trakt-account); bij een fout of null blijft het blok weg
+    val traktKind206 = if (target is DetailTarget.MovieT) "movie" else "show"
+    var traktRatings206 by remember(target.id, imdb) { mutableStateOf<TraktRatingsLogic.Result?>(null) }
+    var traktSeason206 by remember(target.id, imdb, season) { mutableStateOf<TraktRatingsLogic.Result?>(null) }
+    var traktEpisode206 by remember(target.id, imdb, nextEpisode?.id) { mutableStateOf<TraktRatingsLogic.Result?>(null) }
+    LaunchedEffect(target.id, imdb) {
+        traktRatings206 = TraktRatingsLogic.path(traktKind206, imdb)?.let { p -> runCatching { Trakt.ratings(p) }.getOrNull() }
+    }
+    LaunchedEffect(target.id, imdb, season, episodes.size) {
+        if (target is DetailTarget.SeriesT && episodes.isNotEmpty())
+            traktSeason206 = TraktRatingsLogic.path("show", imdb, season)?.let { p -> runCatching { Trakt.ratings(p) }.getOrNull() }
+    }
+    LaunchedEffect(target.id, imdb, nextEpisode?.id) {
+        val ne = nextEpisode
+        if (target is DetailTarget.SeriesT && ne != null)
+            traktEpisode206 = TraktRatingsLogic.path("show", imdb, ne.season, ne.number)?.let { p -> runCatching { Trakt.ratings(p) }.getOrNull() }
+    }
     val resumeFraction: Double? = when (target) {
         is DetailTarget.MovieT -> Playables.resume(target.movie.id, imdb)
         is DetailTarget.SeriesT -> nextEpisode?.let { progress[it.id]?.fraction }
@@ -1112,6 +1129,11 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                 }
             }
 
+            // MARK: build 206: beoordelingen op Trakt (alleen als er iets is; geen koppeling of inlog nodig)
+            TraktRatingsBlock206(
+                traktRatings206, ratings179.map { it.source }, traktSeason206?.trakt?.takeIf { target is DetailTarget.SeriesT }?.let { season to it },
+                traktEpisode206?.trakt?.takeIf { target is DetailTarget.SeriesT }?.let { e -> nextEpisode?.let { Triple(it.season, it.number, e) } })
+
             // MARK: cast
             val cast = details?.cast.orEmpty()
             if (cast.isNotEmpty()) {
@@ -1378,6 +1400,41 @@ private fun DetailTab(text: String, selected: Boolean, onClick: () -> Unit) {
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1
         )
         Spacer(Modifier.height(6.dp))
+    }
+}
+
+/** Build 206: score (0-10), stemmen, verdeling en externe waarden van Trakt; per seizoen en aflevering een regel. Leeg = niets tonen. */
+@Composable
+private fun TraktRatingsBlock206(
+    r: TraktRatingsLogic.Result?, shown: List<String>, season: Pair<Int, TraktRatingsLogic.Entry>?, episode: Triple<Int, Int, TraktRatingsLogic.Entry>?,
+) {
+    val t = r?.trakt
+    val others = TraktRatingsLogic.dropShown(r?.others.orEmpty(), shown)
+    if (t == null && others.isEmpty() && season == null && episode == null) return
+    Column(verticalArrangement = Arrangement.spacedBy(tvs(8)), modifier = Modifier.padding(horizontal = Theme.edge)) {
+        Text(L("Ratings on Trakt").uppercase(), color = Theme.secondary, fontSize = tsp(14), fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
+        if (t != null) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(tvs(16))) {
+                Column {
+                    Text(t.text, color = Color.White, fontSize = tsp(34), fontWeight = FontWeight.Bold)
+                    t.votes?.let { Text(L("%@ votes", TraktRatingsLogic.votesText(it)), color = Theme.secondary, fontSize = tsp(13)) }
+                }
+                val bars = TraktRatingsLogic.bars(t.distribution)
+                if (bars.isNotEmpty()) {
+                    Row(Modifier.height(tvs(40)).widthIn(max = tvs(180)), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+                        bars.forEach { b ->
+                            Box(Modifier.weight(1f).fillMaxHeight(b.coerceIn(0.06f, 1f)).clip(RoundedCornerShape(2.dp)).background(Theme.secondary))
+                        }
+                    }
+                }
+            }
+        }
+        if (others.isNotEmpty()) {
+            Text(others.joinToString("  ·  ") { it.source + " " + it.text }, color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold)
+        }
+        season?.let { (n, e) -> Text(L("Season %d", n) + ": " + e.text + (e.votes?.let { " (" + L("%@ votes", TraktRatingsLogic.votesText(it)) + ")" } ?: ""), color = Theme.secondary, fontSize = tsp(13)) }
+        episode?.let { (s, n, e) -> Text(L("S%d:E%d · %@", s, n, e.text), color = Theme.secondary, fontSize = tsp(13)) }
+        Text(L("Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes."), color = Theme.secondary, fontSize = tsp(11))
     }
 }
 

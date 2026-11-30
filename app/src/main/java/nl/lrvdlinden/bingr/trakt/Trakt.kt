@@ -15,7 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -1185,6 +1187,80 @@ object Trakt {
         return r.jItems.mapNotNull { media(it.jO("movie") ?: it.jO("show")) }
     }
     suspend fun trending(shows: Boolean): List<ExternalTitle> = titles(trendingMedia(shows))
+
+    // MARK: build 206: beoordelingen (publiek endpoint, zonder token; Trakt is alleen verrijking)
+
+    @Serializable
+    private data class RatingsStored(val at: Long, val b: String)
+    private val ratingsMem = ConcurrentHashMap<String, RatingsStored>()
+    private var ratingsLoaded = false
+    @Volatile private var ratingsBlockedUntil = 0L
+    private val ratingsHistory = ArrayList<Long>()
+    private val ratingsFile: File get() = File(AppState.appContext.cacheDir, "trakt-ratings.json")
+
+    private fun plain(e: JsonElement?): Any? = when (e) {
+        null, is JsonNull -> null
+        is JsonObject -> e.entries.associate { it.key to plain(it.value) }
+        is JsonArray -> e.map { plain(it) }
+        is JsonPrimitive -> if (e.isString) e.content else e.content.toDoubleOrNull() ?: e.content
+        else -> null
+    }
+
+    private fun loadRatingsCache() {
+        if (ratingsLoaded) return
+        ratingsLoaded = true
+        runCatching {
+            Http.json.decodeFromString(kotlinx.serialization.builtins.MapSerializer(
+                kotlinx.serialization.serializer<String>(), RatingsStored.serializer()), ratingsFile.readText())
+        }.getOrNull()?.let { ratingsMem.putAll(it) }
+    }
+
+    private fun saveRatingsCache() {
+        val keep = ratingsMem.entries.sortedByDescending { it.value.at }.take(TraktRatingsLogic.MAX_CACHE).associate { it.key to it.value }
+        AppScope.launch(Dispatchers.IO) {
+            runCatching {
+                ratingsFile.writeText(Http.json.encodeToString(kotlinx.serialization.builtins.MapSerializer(
+                    kotlinx.serialization.serializer<String>(), RatingsStored.serializer()), keep))
+            }
+        }
+    }
+
+    /**
+     * Beoordelingen van Trakt voor [path] (zie [TraktRatingsLogic.path]): publiek, alleen `trakt-api-key`, ook zonder
+     * Trakt-account of inlog. Cache 12 uur op het apparaat (de limiet geldt per client-id en IP). Bij een fout, 429 (dan
+     * wachten tot Retry-After), geen match of null: de oude cache als die er is, anders null (het blok blijft weg;
+     * nooit een foutmelding). Raakt de lokale kijkstatus, de tokens en de wachtrij niet.
+     */
+    suspend fun ratings(path: String): TraktRatingsLogic.Result? {
+        if (!Secrets.isSet(Secrets.traktClientID)) return null
+        loadRatingsCache()
+        val now = System.currentTimeMillis()
+        val hit = ratingsMem[path]
+        fun parsed(s: RatingsStored?): TraktRatingsLogic.Result? =
+            s?.let { runCatching { TraktRatingsLogic.parse(plain(Http.json.parseToJsonElement(it.b))) }.getOrNull() }?.takeIf { !it.isEmpty }
+        if (hit != null && TraktRatingsLogic.cacheValid(hit.at, parsed(hit) != null, now)) return parsed(hit)
+        if (now < ratingsBlockedUntil) return parsed(hit)
+        // hooguit 450 aanvragen per 5 minuten (de limiet van Trakt geldt per client-id en IP)
+        synchronized(ratingsHistory) {
+            val keep = TraktRatingsLogic.prune(ratingsHistory, now)
+            ratingsHistory.clear(); ratingsHistory.addAll(keep)
+            if (!TraktRatingsLogic.allowRequest(ratingsHistory, now)) return parsed(hit)
+            ratingsHistory.add(now)
+        }
+        val url = Net.url(BASE + path, listOf("extended" to "all")) ?: return parsed(hit)
+        val r = try { Http.request(url, headers = headers(null)) }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { return parsed(hit) }
+        when {
+            r.code == 429 -> { ratingsBlockedUntil = now + TraktRatingsLogic.retryWaitMs(r.retryAfter); return parsed(hit) }
+            r.code == 404 -> { ratingsMem[path] = RatingsStored(now, "{}"); saveRatingsCache(); return null }
+            !r.ok -> return parsed(hit)
+        }
+        val s = RatingsStored(now, r.body)
+        val res = parsed(s)
+        ratingsMem[path] = s
+        saveRatingsCache()
+        return res
+    }
 
     // MARK: cache (zodat vinkjes direct zichtbaar zijn bij opstarten)
 
