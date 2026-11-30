@@ -1404,7 +1404,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "الفئات المعطّلة لا تظهر في أي مكان في التطبيق. تُحفظ لحسابك بالكامل (كل الملفات الشخصية باستثناء ملفات الأطفال) ولكل خوادمك.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "جميع خوادم الحساب متاحة في كل ملف شخصي. تتم إضافة الخوادم وتعديلها وإزالتها من الحساب الرئيسي.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "يمكن إضافة Plex وJellyfin وEmby كقائمة تشغيل.",
-  "Looking for this title on your other servers…": "جارٍ البحث عن هذا العنوان على خوادمك الأخرى…"
+  "Looking for this title on your other servers…": "جارٍ البحث عن هذا العنوان على خوادمك الأخرى…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: لا تتم المزامنة (الملف الرئيسي فقط يزامن)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: لا تتم المزامنة (يتطلب Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: لا تتم المزامنة (متوقف في الإعدادات)"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2811,7 +2814,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Deaktivierte Kategorien erscheinen nirgends in der App. Gespeichert für dein ganzes Konto (alle Profile außer Kinderprofile) und für alle deine Server.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Alle Server des Kontos sind in jedem Profil verfügbar. Server werden im Hauptkonto hinzugefügt, bearbeitet und entfernt.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin und Emby können als Playlist hinzugefügt werden.",
-  "Looking for this title on your other servers…": "Suche diesen Titel auf deinen anderen Servern …"
+  "Looking for this title on your other servers…": "Suche diesen Titel auf deinen anderen Servern …",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: nicht synchronisiert (nur das Hauptprofil synchronisiert)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: nicht synchronisiert (erfordert Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: nicht synchronisiert (in den Einstellungen ausgeschaltet)"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4218,7 +4224,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Las categorías desactivadas no aparecen en ningún lugar de la app. Se guarda para toda tu cuenta (todos los perfiles excepto los infantiles) y para todos tus servidores.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Todos los servidores de la cuenta están disponibles en cada perfil. Añadir, editar y quitar servidores se hace en la cuenta principal.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin y Emby se pueden añadir como lista de reproducción.",
-  "Looking for this title on your other servers…": "Buscando este título en tus otros servidores…"
+  "Looking for this title on your other servers…": "Buscando este título en tus otros servidores…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: no sincronizado (solo el perfil principal sincroniza)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: no sincronizado (requiere Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: no sincronizado (desactivado en Ajustes)"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5625,7 +5634,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Les catégories désactivées n'apparaissent nulle part dans l'app. Enregistré pour tout ton compte (tous les profils sauf les profils enfants) et pour tous tes serveurs.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Tous les serveurs du compte sont disponibles dans chaque profil. L'ajout, la modification et la suppression de serveurs se font dans le compte principal.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin et Emby peuvent être ajoutés comme liste de lecture.",
-  "Looking for this title on your other servers…": "Recherche de ce titre sur tes autres serveurs…"
+  "Looking for this title on your other servers…": "Recherche de ce titre sur tes autres serveurs…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt : non synchronisé (seul le profil principal synchronise)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt : non synchronisé (nécessite Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt : non synchronisé (désactivé dans les Réglages)"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7032,7 +7044,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Le categorie disattivate non compaiono da nessuna parte nell'app. Salvato per tutto il tuo account (tutti i profili tranne quelli per bambini) e per tutti i tuoi server.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Tutti i server dell'account sono disponibili in ogni profilo. Aggiungere, modificare e rimuovere server si fa nell'account principale.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin ed Emby possono essere aggiunti come playlist.",
-  "Looking for this title on your other servers…": "Ricerca di questo titolo sugli altri tuoi server…"
+  "Looking for this title on your other servers…": "Ricerca di questo titolo sugli altri tuoi server…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: non sincronizzato (solo il profilo principale sincronizza)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: non sincronizzato (richiede Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: non sincronizzato (disattivato nelle Impostazioni)"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8440,7 +8455,10 @@
   "All watched": "Alles bekeken",
   "Not watched yet": "Nog niet gekeken",
   "Desktop": "Desktop",
-  "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin en Emby kunnen als afspeellijst worden toegevoegd."
+  "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin en Emby kunnen als afspeellijst worden toegevoegd.",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: niet gesynchroniseerd (alleen het hoofdprofiel synchroniseert)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: niet gesynchroniseerd (vereist Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: niet gesynchroniseerd (uitgezet in Instellingen)"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9847,7 +9865,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Wyłączone kategorie nie pojawiają się nigdzie w aplikacji. Zapisane dla całego konta (wszystkich profili oprócz profili dziecięcych) i dla wszystkich serwerów.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Wszystkie serwery konta są dostępne w każdym profilu. Dodawanie, edytowanie i usuwanie serwerów odbywa się na koncie głównym.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin i Emby można dodać jako playlistę.",
-  "Looking for this title on your other servers…": "Szukam tego tytułu na Twoich pozostałych serwerach…"
+  "Looking for this title on your other servers…": "Szukam tego tytułu na Twoich pozostałych serwerach…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: brak synchronizacji (synchronizuje tylko profil główny)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: brak synchronizacji (wymaga Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: brak synchronizacji (wyłączone w Ustawieniach)"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11254,7 +11275,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "As categorias desativadas não aparecem em lado nenhum da app. Guardado para toda a tua conta (todos os perfis exceto os infantis) e para todos os teus servidores.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Todos os servidores da conta estão disponíveis em todos os perfis. Adicionar, editar e remover servidores faz-se na conta principal.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin e Emby podem ser adicionados como lista de reprodução.",
-  "Looking for this title on your other servers…": "A procurar este título nos teus outros servidores…"
+  "Looking for this title on your other servers…": "A procurar este título nos teus outros servidores…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: não sincronizado (só o perfil principal sincroniza)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: não sincronizado (requer o Bingr Lifetime)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: não sincronizado (desativado nas Definições)"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12661,7 +12685,10 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "Kapalı kategoriler uygulamada hiçbir yerde görünmez. Tüm hesabın (çocuk profilleri hariç tüm profiller) ve tüm sunucuların için kaydedilir.",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "Hesaptaki tüm sunucular her profilde kullanılabilir. Sunucu ekleme, düzenleme ve kaldırma ana hesaptan yapılır.",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex, Jellyfin ve Emby oynatma listesi olarak eklenebilir.",
-  "Looking for this title on your other servers…": "Bu başlık diğer sunucularında aranıyor…"
+  "Looking for this title on your other servers…": "Bu başlık diğer sunucularında aranıyor…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt: senkronize edilmiyor (yalnızca ana profil senkronize eder)",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt: senkronize edilmiyor (Bingr Lifetime gerekir)",
+  "Trakt: not synced (turned off in Settings)": "Trakt: senkronize edilmiyor (Ayarlar'da kapalı)"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14068,6 +14095,9 @@
   "Categories that are off don't appear anywhere in the app. Saved for your whole account (all profiles except kids profiles), for all your servers.": "关闭的分类不会在应用中的任何地方显示。已为你的整个账户（除儿童资料外的所有资料）和所有服务器保存。",
   "All servers of the account are available in every profile. Adding, editing and removing servers is done in the main account.": "账户的所有服务器在每个资料中都可用。添加、编辑和移除服务器须在主账户中进行。",
   "Plex, Jellyfin and Emby can be added as a playlist.": "Plex、Jellyfin 和 Emby 可以作为播放列表添加。",
-  "Looking for this title on your other servers…": "正在你的其他服务器上查找此标题…"
+  "Looking for this title on your other servers…": "正在你的其他服务器上查找此标题…",
+  "Trakt: not synced (only the main profile syncs)": "Trakt：未同步（仅主个人资料会同步）",
+  "Trakt: not synced (needs Bingr Lifetime)": "Trakt：未同步（需要 Bingr Lifetime）",
+  "Trakt: not synced (turned off in Settings)": "Trakt：未同步（已在设置中关闭）"
  }
 }

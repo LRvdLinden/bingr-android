@@ -60,6 +60,9 @@ data class DownloadItem(
     val season: Int? = null,
     val episode: Int? = null,
     val imdbID: String? = null,
+    /** Trakt-audit: TMDB-id en jaar van de film/serie, zodat kijken van een download ook naar Trakt gaat zonder zoeken op titel */
+    val tmdbID: String? = null,
+    val year: Int? = null,
     /** Server (PlaylistSource.id) waar hij vandaan komt */
     val sourceID: String? = null,
     /** Kijkprofiel dat hem downloadde */
@@ -254,6 +257,7 @@ object Downloads {
         val d = DownloadItem(
             id = item.id, title = item.title, subtitle = item.subtitle, poster = poster ?: item.artwork, type = item.type,
             seriesID = item.seriesID, seriesTitle = seriesTitle, season = item.season, episode = item.episode, imdbID = item.imdbID,
+            tmdbID = item.tmdbID, year = item.year,
             sourceID = src, profileID = Store.activeProfileID, url = url, fileName = if (hls) "hls/$safe" else "$safe.$ext", hls = hls,
         )
         mutate { it.filterNot { x -> x.key == d.key } + d }
@@ -313,7 +317,7 @@ object Downloads {
     /** Afspeelbaar item voor een voltooide download (lokaal bestand, hervat op de opgeslagen positie). */
     fun playable(d: DownloadItem): PlayableItem = PlayableItem(
         id = d.id, title = d.seriesTitle ?: d.title, subtitle = d.subtitle,
-        url = if (d.hls) d.url else Uri.fromFile(file(d)).toString(), type = d.type, imdbID = d.imdbID, season = d.season, episode = d.episode,
+        url = if (d.hls) d.url else Uri.fromFile(file(d)).toString(), type = d.type, imdbID = d.imdbID, season = d.season, episode = d.episode, tmdbID = d.tmdbID, year = d.year,
         artwork = d.poster, resumeAt = Store.progress[d.id]?.fraction ?: 0.0, seriesID = d.seriesID,
     )
 

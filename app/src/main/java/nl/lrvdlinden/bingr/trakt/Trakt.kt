@@ -224,6 +224,15 @@ object Trakt {
      */
     var profileAllowed by mutableStateOf(true); private set
 
+    /** Trakt hoort bij Lifetime (zoals Apple: `allows(.trakt)`): zonder dat staat synchroniseren stil, de koppeling blijft bewaard. */
+    private val entitled: Boolean get() = Entitlements.trakt
+    /** Er is een Trakt-koppeling (ook als dit profiel of dit abonnement er niet mee mag werken). */
+    val isLinked: Boolean get() = tokens != null
+
+    /** Waarom Trakt nu niet meedoet terwijl er wel een koppeling is (voor een melding in de speler); null = het doet mee. */
+    fun skipReason(): TraktAuditLogic.Skip? =
+        TraktAuditLogic.skipReason(isLinked, profileAllowed, entitled, scrobbleEnabled)
+
     init {
         profileAllowed = Store.isMainActive || Store.profiles.size <= 1
         if (profileAllowed) {
@@ -512,6 +521,8 @@ object Trakt {
             if (force) lastError = L("Not signed in to Trakt.")
             return@withContext
         }
+        // Trakt hoort bij Lifetime (zoals Apple): op een Gratis-account staat synchroniseren stil
+        if (!entitled) return@withContext
         if (isSyncing) return@withContext
         isSyncing = true
         justSyncedJob?.cancel(); justSynced = false
@@ -737,7 +748,7 @@ object Trakt {
         val y = year ?: c.year
         val q = mutableListOf("query" to c.title, "extended" to "full", "limit" to "10")
         val hits = get("/search/${if (show) "show" else "movie"}", q, auth = false).jItems.mapNotNull { media(it.jO("movie") ?: it.jO("show")) }
-        val hit = Build154Logic.Search.pick(c.title, y, hits, { it.title }, { it.year }) ?: return null
+        val hit = TraktAuditLogic.pickLenient(c.title, y, show, hits, { it.title }, { it.year }) ?: return null
         return Ids(hit.ids.tmdb, hit.ids.imdb).takeIf { !it.isEmpty }
     }
 
@@ -807,6 +818,8 @@ object Trakt {
     suspend fun setWatched(item: PlayableItem, watched: Boolean): Unit = withContext(Dispatchers.Main.immediate) {
         if (!isLoggedIn) return@withContext
         val s = item.season; val e = item.episode
+        // een aflevering zonder seizoen/aflevering nooit als film doorgeven (het tmdb-id is dat van de serie)
+        if (TraktAuditLogic.episodeIncomplete(item.type == MediaType.EPISODE, s, e)) return@withContext
         val eps = if (item.type == MediaType.EPISODE && s != null && e != null) listOf(s to e) else null
         val c = cleaned(item.title)
         val year = item.year ?: c.year ?: if (eps == null) item.subtitle?.trim()?.toIntOrNull() else null
@@ -833,8 +846,10 @@ object Trakt {
      * keer in je geschiedenis); anders gaat hij meteen.
      */
     fun markedWatched(item: PlayableItem) {
-        if (!isLoggedIn || !profileAllowed || item.type == MediaType.LIVE) return
+        // zoals Apple (markWatchedFromPlayer) en web: niet met "Stuur wat ik kijk naar Trakt" uit, niet zonder Lifetime
+        if (!isLoggedIn || !profileAllowed || !scrobbleEnabled || !entitled || item.type == MediaType.LIVE) return
         val s = item.season; val e = item.episode
+        if (TraktAuditLogic.episodeIncomplete(item.type == MediaType.EPISODE, s, e)) return
         val eps = if (item.type == MediaType.EPISODE && s != null && e != null) listOf(s to e) else null
         val c = cleaned(item.title)
         val year = item.year ?: c.year ?: if (eps == null) item.subtitle?.trim()?.toIntOrNull() else null
@@ -899,7 +914,7 @@ object Trakt {
     suspend fun flushQueue(wake: Boolean = false) {
         ensureQueue()
         if (wake) { synchronized(queueSync) { queue = Build154Logic.Queue.wakeAll(queue) }; saveQueue() }
-        if (!isLoggedIn || !profileAllowed) return
+        if (!isLoggedIn || !profileAllowed || !entitled) return
         if (!flushLock.tryLock()) return
         try {
             val Q = Build154Logic.Queue
@@ -987,8 +1002,10 @@ object Trakt {
      * 3 seconden later opnieuw opgehaald.
      */
     suspend fun scrobble(a: Scrobble, item: PlayableItem, progress: Double): ScrobbleResult = withContext(Dispatchers.Main.immediate) {
-        if (!isLoggedIn || !scrobbleEnabled || item.type == MediaType.LIVE) return@withContext ScrobbleResult.SKIPPED
+        if (!isLoggedIn || !scrobbleEnabled || !entitled || item.type == MediaType.LIVE) return@withContext ScrobbleResult.SKIPPED
         val s = item.season; val e = item.episode
+        // een aflevering zonder seizoen/aflevering niet als film versturen: het tmdb-id van een serie is geen film-id
+        if (TraktAuditLogic.episodeIncomplete(item.type == MediaType.EPISODE, s, e)) return@withContext ScrobbleResult.SKIPPED
         val isEpisode = item.type == MediaType.EPISODE && s != null && e != null
         val c = cleaned(item.title)
         val year = item.year ?: c.year ?: if (!isEpisode) item.subtitle?.trim()?.toIntOrNull() else null
