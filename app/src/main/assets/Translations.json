@@ -1408,7 +1408,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: لا تتم المزامنة (الملف الرئيسي فقط يزامن)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: لا تتم المزامنة (يتطلب Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: لا تتم المزامنة (متوقف في الإعدادات)",
-  "Reconnect with Trakt": "أعد الربط مع Trakt"
+  "Link with Trakt again": "اربط حسابك بـ Trakt مرة أخرى"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2819,7 +2819,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: nicht synchronisiert (nur das Hauptprofil synchronisiert)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: nicht synchronisiert (erfordert Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: nicht synchronisiert (in den Einstellungen ausgeschaltet)",
-  "Reconnect with Trakt": "Erneut mit Trakt verbinden"
+  "Link with Trakt again": "Erneut mit Trakt verknüpfen"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4230,7 +4230,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: no sincronizado (solo el perfil principal sincroniza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: no sincronizado (requiere Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: no sincronizado (desactivado en Ajustes)",
-  "Reconnect with Trakt": "Vuelve a vincular con Trakt"
+  "Link with Trakt again": "Vincular con Trakt de nuevo"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5641,7 +5641,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt : non synchronisé (seul le profil principal synchronise)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt : non synchronisé (nécessite Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt : non synchronisé (désactivé dans les Réglages)",
-  "Reconnect with Trakt": "Reconnecter avec Trakt"
+  "Link with Trakt again": "Associer à nouveau avec Trakt"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7052,7 +7052,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: non sincronizzato (solo il profilo principale sincronizza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: non sincronizzato (richiede Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: non sincronizzato (disattivato nelle Impostazioni)",
-  "Reconnect with Trakt": "Collega di nuovo Trakt"
+  "Link with Trakt again": "Collega di nuovo Trakt"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8464,7 +8464,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: niet gesynchroniseerd (alleen het hoofdprofiel synchroniseert)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: niet gesynchroniseerd (vereist Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: niet gesynchroniseerd (uitgezet in Instellingen)",
-  "Reconnect with Trakt": "Opnieuw koppelen met Trakt"
+  "Link with Trakt again": "Opnieuw koppelen met Trakt"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9875,7 +9875,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: brak synchronizacji (synchronizuje tylko profil główny)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: brak synchronizacji (wymaga Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: brak synchronizacji (wyłączone w Ustawieniach)",
-  "Reconnect with Trakt": "Połącz ponownie z Trakt"
+  "Link with Trakt again": "Połącz ponownie z Trakt"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11286,7 +11286,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: não sincronizado (só o perfil principal sincroniza)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: não sincronizado (requer o Bingr Lifetime)",
   "Trakt: not synced (turned off in Settings)": "Trakt: não sincronizado (desativado nas Definições)",
-  "Reconnect with Trakt": "Voltar a ligar ao Trakt"
+  "Link with Trakt again": "Associar ao Trakt novamente"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12697,7 +12697,7 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt: senkronize edilmiyor (yalnızca ana profil senkronize eder)",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt: senkronize edilmiyor (Bingr Lifetime gerekir)",
   "Trakt: not synced (turned off in Settings)": "Trakt: senkronize edilmiyor (Ayarlar'da kapalı)",
-  "Reconnect with Trakt": "Trakt ile yeniden bağlan"
+  "Link with Trakt again": "Trakt ile yeniden eşleştir"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14108,6 +14108,6 @@
   "Trakt: not synced (only the main profile syncs)": "Trakt：未同步（仅主个人资料会同步）",
   "Trakt: not synced (needs Bingr Lifetime)": "Trakt：未同步（需要 Bingr Lifetime）",
   "Trakt: not synced (turned off in Settings)": "Trakt：未同步（已在设置中关闭）",
-  "Reconnect with Trakt": "重新关联 Trakt"
+  "Link with Trakt again": "重新关联 Trakt"
  }
 }

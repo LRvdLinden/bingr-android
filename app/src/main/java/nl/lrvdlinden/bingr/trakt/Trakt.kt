@@ -102,7 +102,7 @@ object Trakt {
 
     private class NotLoggedIn : Exception(L("Not signed in to Trakt."))
     /** Build 173: Trakt weigert het token blijvend (opnieuw inloggen nodig). */
-    private class ReauthRequired : ServiceException(L("Reconnect with Trakt"))
+    private class ReauthRequired : ServiceException(L("Link with Trakt again"))
     /** Build 173: 423, het Trakt-account is vergrendeld. */
     private class AccountLocked : ServiceException(L("Your Trakt account is locked. Check trakt.tv."))
 
@@ -136,7 +136,7 @@ object Trakt {
     private fun updateWarning() {
         val since = if (Prefs.has(FAILING_SINCE)) Prefs.long(FAILING_SINCE) else null
         lastError = if (!Build173PlayerLogic.traktShowWarning(failure, since, System.currentTimeMillis())) null else when (failure) {
-            Build173PlayerLogic.TraktFailure.REAUTH -> L("Reconnect with Trakt")
+            Build173PlayerLogic.TraktFailure.REAUTH -> L("Link with Trakt again")
             Build173PlayerLogic.TraktFailure.LOCKED -> L("Your Trakt account is locked. Check trakt.tv.")
             else -> L("Trakt: could not connect")
         }
