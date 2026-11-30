@@ -1411,7 +1411,14 @@
   "Link with Trakt again": "اربط حسابك بـ Trakt مرة أخرى",
   "Ratings on Trakt": "التقييمات على Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "التقييمات من Trakt وTMDB وIMDb وMetacritic وRotten Tomatoes.",
-  "%@ votes": "%@ صوت"
+  "%@ votes": "%@ صوت",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ مشغول. يقوم Bingr الآن بتشغيل %@ عبر %@.",
+  "All streams busy": "جميع البثوث مشغولة",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "لا يوجد على أي من خوادمك بث متاح لـ %@. ما تشاهده حاليًا يستمر في التشغيل.",
+  "None of your servers has a free stream for %@. Try again later.": "لا يوجد على أي من خوادمك بث متاح لـ %@. حاول مرة أخرى لاحقًا.",
+  "busy": "مشغول",
+  "not available": "غير متاح",
+  "Retry search": "أعد البحث"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2825,7 +2832,14 @@
   "Link with Trakt again": "Erneut mit Trakt verknüpfen",
   "Ratings on Trakt": "Bewertungen auf Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Bewertungen von Trakt, TMDB, IMDb, Metacritic und Rotten Tomatoes.",
-  "%@ votes": "%@ Stimmen"
+  "%@ votes": "%@ Stimmen",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ ist belegt. Bingr spielt %@ jetzt über %@ ab.",
+  "All streams busy": "Alle Streams belegt",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Auf keinem deiner Server ist ein Stream für %@ frei. Was du bereits schaust, läuft einfach weiter.",
+  "None of your servers has a free stream for %@. Try again later.": "Auf keinem deiner Server ist ein Stream für %@ frei. Versuche es später erneut.",
+  "busy": "belegt",
+  "not available": "nicht verfügbar",
+  "Retry search": "Erneut suchen"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4239,7 +4253,14 @@
   "Link with Trakt again": "Vincular con Trakt de nuevo",
   "Ratings on Trakt": "Valoraciones en Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Puntuaciones de Trakt, TMDB, IMDb, Metacritic y Rotten Tomatoes.",
-  "%@ votes": "%@ votos"
+  "%@ votes": "%@ votos",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ está ocupado. Bingr reproduce ahora %@ a través de %@.",
+  "All streams busy": "Todas las transmisiones ocupadas",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Ninguno de tus servidores tiene una transmisión libre para %@. Lo que ya estás viendo sigue reproduciéndose.",
+  "None of your servers has a free stream for %@. Try again later.": "Ninguno de tus servidores tiene una transmisión libre para %@. Inténtalo de nuevo más tarde.",
+  "busy": "ocupado",
+  "not available": "no disponible",
+  "Retry search": "Repetir búsqueda"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5653,7 +5674,14 @@
   "Link with Trakt again": "Associer à nouveau avec Trakt",
   "Ratings on Trakt": "Notes sur Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Notes de Trakt, TMDB, IMDb, Metacritic et Rotten Tomatoes.",
-  "%@ votes": "%@ votes"
+  "%@ votes": "%@ votes",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ est occupé. Bingr lit maintenant %@ via %@.",
+  "All streams busy": "Tous les flux sont occupés",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Aucun de tes serveurs n’a de flux libre pour %@. Ce que tu regardes déjà continue de jouer.",
+  "None of your servers has a free stream for %@. Try again later.": "Aucun de tes serveurs n’a de flux libre pour %@. Réessaie plus tard.",
+  "busy": "occupé",
+  "not available": "indisponible",
+  "Retry search": "Réessayer la recherche"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7067,7 +7095,14 @@
   "Link with Trakt again": "Collega di nuovo Trakt",
   "Ratings on Trakt": "Valutazioni su Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Punteggi di Trakt, TMDB, IMDb, Metacritic e Rotten Tomatoes.",
-  "%@ votes": "%@ voti"
+  "%@ votes": "%@ voti",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ è occupato. Bingr riproduce ora %@ tramite %@.",
+  "All streams busy": "Tutti gli stream sono occupati",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Nessuno dei tuoi server ha uno stream libero per %@. Quello che stai già guardando continua a funzionare.",
+  "None of your servers has a free stream for %@. Try again later.": "Nessuno dei tuoi server ha uno stream libero per %@. Riprova più tardi.",
+  "busy": "occupato",
+  "not available": "non disponibile",
+  "Retry search": "Riprova la ricerca"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8482,7 +8517,14 @@
   "Link with Trakt again": "Opnieuw koppelen met Trakt",
   "Ratings on Trakt": "Beoordelingen op Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Scores van Trakt, TMDB, IMDb, Metacritic en Rotten Tomatoes.",
-  "%@ votes": "%@ stemmen"
+  "%@ votes": "%@ stemmen",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ is bezet. Bingr speelt %@ nu af via %@.",
+  "All streams busy": "Alle streams bezet",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Er is op geen van je servers een vrije stream voor %@. Wat je al kijkt, speelt gewoon door.",
+  "None of your servers has a free stream for %@. Try again later.": "Er is op geen van je servers een vrije stream voor %@. Probeer het later opnieuw.",
+  "busy": "bezet",
+  "not available": "niet beschikbaar",
+  "Retry search": "Opnieuw proberen"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9896,7 +9938,14 @@
   "Link with Trakt again": "Połącz ponownie z Trakt",
   "Ratings on Trakt": "Oceny na Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Oceny z Trakt, TMDB, IMDb, Metacritic i Rotten Tomatoes.",
-  "%@ votes": "Głosy: %@"
+  "%@ votes": "Głosy: %@",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ jest zajęty. Bingr odtwarza teraz %@ przez %@.",
+  "All streams busy": "Wszystkie strumienie zajęte",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Żaden z Twoich serwerów nie ma wolnego strumienia dla %@. To, co już oglądasz, nadal gra.",
+  "None of your servers has a free stream for %@. Try again later.": "Żaden z Twoich serwerów nie ma wolnego strumienia dla %@. Spróbuj ponownie później.",
+  "busy": "zajęty",
+  "not available": "niedostępny",
+  "Retry search": "Szukaj ponownie"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11310,7 +11359,14 @@
   "Link with Trakt again": "Associar ao Trakt novamente",
   "Ratings on Trakt": "Avaliações no Trakt",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Pontuações do Trakt, TMDB, IMDb, Metacritic e Rotten Tomatoes.",
-  "%@ votes": "%@ votos"
+  "%@ votes": "%@ votos",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ está ocupado. O Bingr reproduz agora %@ através de %@.",
+  "All streams busy": "Todas as transmissões ocupadas",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Nenhum dos teus servidores tem uma transmissão livre para %@. O que já estás a ver continua a ser reproduzido.",
+  "None of your servers has a free stream for %@. Try again later.": "Nenhum dos teus servidores tem uma transmissão livre para %@. Tenta novamente mais tarde.",
+  "busy": "ocupado",
+  "not available": "indisponível",
+  "Retry search": "Repetir a pesquisa"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12724,7 +12780,14 @@
   "Link with Trakt again": "Trakt ile yeniden eşleştir",
   "Ratings on Trakt": "Trakt'taki puanlar",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "Trakt, TMDB, IMDb, Metacritic ve Rotten Tomatoes puanları.",
-  "%@ votes": "%@ oy"
+  "%@ votes": "%@ oy",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%@ meşgul. Bingr şimdi %@ içeriğini %@ üzerinden oynatıyor.",
+  "All streams busy": "Tüm yayınlar meşgul",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "Sunucularının hiçbirinde %@ için boş bir yayın yok. Şu anda izlediğin içerik oynatılmaya devam eder.",
+  "None of your servers has a free stream for %@. Try again later.": "Sunucularının hiçbirinde %@ için boş bir yayın yok. Daha sonra tekrar dene.",
+  "busy": "meşgul",
+  "not available": "kullanılamıyor",
+  "Retry search": "Aramayı tekrarla"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14138,6 +14201,13 @@
   "Link with Trakt again": "重新关联 Trakt",
   "Ratings on Trakt": "Trakt 上的评分",
   "Scores from Trakt, TMDB, IMDb, Metacritic and Rotten Tomatoes.": "评分来自 Trakt、TMDB、IMDb、Metacritic 和 Rotten Tomatoes。",
-  "%@ votes": "%@ 票"
+  "%@ votes": "%@ 票",
+  "%@ is busy. Bingr is now playing %@ via %@.": "%1$@ 正忙。Bingr 现在通过 %3$@ 播放 %2$@。",
+  "All streams busy": "所有流都已占满",
+  "None of your servers has a free stream for %@. What you are already watching keeps playing.": "你的所有服务器上都没有可用于 %@ 的空闲流。你正在观看的内容会继续播放。",
+  "None of your servers has a free stream for %@. Try again later.": "你的所有服务器上都没有可用于 %@ 的空闲流。请稍后再试。",
+  "busy": "忙碌",
+  "not available": "不可用",
+  "Retry search": "重新搜索"
  }
 }

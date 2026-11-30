@@ -34,8 +34,8 @@ object BackupSources {
     }
 
     /** Zelfde zender op de andere servers (de huidige server telt niet mee). */
-    suspend fun channels(c: Channel): List<Hit> {
-        val current = Playlists.source?.id
+    suspend fun channels(c: Channel, excludeID: String? = Playlists.source?.id): List<Hit> {
+        val current = excludeID
         val others = Store.playlists.filter { it.id != current }
         val epg = c.epgID?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
         val norm = normalize(c.name)
@@ -57,8 +57,8 @@ object BackupSources {
     }
 
     /** Zelfde film (titel + jaar) op de andere servers; alleen titels met een directe stream. */
-    suspend fun movies(title: String, year: Int?): List<Hit> {
-        val current = Playlists.source?.id
+    suspend fun movies(title: String, year: Int?, excludeID: String? = Playlists.source?.id): List<Hit> {
+        val current = excludeID
         val norm = Net.normTitle(TitleCleaner.parse(title).title.ifEmpty { title })
         if (norm.isEmpty()) return emptyList()
         val others = Store.playlists.filter { it.id != current }

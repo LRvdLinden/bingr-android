@@ -160,6 +160,8 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
     var backupHits by remember { mutableStateOf<List<BackupSources.Hit>?>(null) }
     var backupFor by remember { mutableStateOf<String?>(null) }
     var backupLoading by remember { mutableStateOf(false) }
+    /** Build 208: titel waarvoor na een bezette provider al automatisch een andere server is geprobeerd (één keer per titel) */
+    var busyRecoveredFor by remember { mutableStateOf<String?>(null) }
     /** Aftiteling: volgende-aflevering-kaart weggeklikt voor deze aflevering */
     var creditsDismissedFor by remember { mutableStateOf<String?>(null) }
     var countdown by remember { mutableIntStateOf(10) }
@@ -303,9 +305,19 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
         player.creditsStart = IntroMarkers.get(IntroMarkers.keyFor(itm))?.creditsStart
         // limiet van de IPTV-provider (alleen Xtream; bij M3U e.d. null): vóór het afspelen alvast ophalen
         // (blokkeert niets), en bij een mislukte stream opnieuw controleren voor de juiste foutmelding
-        val providerSrc = Playlists.source
+        val providerSrc = Playlists.sourceFor(itm.sourceID)   // build 208: de server van dit item (kan een andere dan de actieve zijn)
         scope.launch { runCatching { ProviderLimit.prime(providerSrc) } }
         player.providerLimitCheck = { ProviderLimit.failureMessage(providerSrc) }
+        // build 208: de provider zit vol terwijl de start mislukte: dezelfde titel op een andere server (één keer per titel)
+        player.onProviderBusy = {
+            val failed = player.item
+            if (busyRecoveredFor != failed.id) {
+                busyRecoveredFor = failed.id
+                Failover208.attempt(failed, replacing = false, knownBusy = true) { alt ->
+                    scope.launch { if (!player.dismissed && player.item.id == failed.id) { player.stop(); start(alt) } }
+                }
+            }
+        }
         // live-zender werkt niet (ook niet na een stille nieuwe poging): automatisch naar een andere server
         player.onLiveFailure = {
             scope.launch {
@@ -417,11 +429,18 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
             if (wait > 0) delay(wait)
             // build 176: vergrendelde zender: eerst de pincode; Annuleren = blijven op de huidige zender
             Locks.guardChannel(next) {
-                scope.launch {
-                    (next.sourceID ?: Playlists.source?.id)?.let { Store.pushRecentChannel(it, next.id) }
-                    player.stop()
-                    start(livePlayable(next))
+                // build 208: eerst controleren of de nieuwe zender een vrije stream heeft; zo niet blijft de huidige gewoon spelen
+                val target = livePlayable(next)
+                val go: (PlayableItem) -> Unit = { it2 ->
+                    scope.launch {
+                        (next.sourceID ?: Playlists.source?.id)?.let { Store.pushRecentChannel(it, next.id) }
+                        player.stop()
+                        start(it2)
+                    }
                 }
+                if (Failover208.needsCheck(target)) {
+                    Failover208.attempt(target, replacing = true, onBlocked = { zapBanner = null }, go = go)
+                } else go(target)
             }
             if (Locks.request != null) zapBanner = null
         }
@@ -437,7 +456,13 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
             zapBanner = c
             zapBannerID++
             (c.sourceID ?: Playlists.source?.id)?.let { Store.pushRecentChannel(it, c.id) }
-            zapJob = scope.launch { player.stop(); start(livePlayable(c)) }
+            val target = livePlayable(c)
+            zapJob = scope.launch {
+                // build 208: eerst controleren; is de provider bezet dan blijft de huidige zender spelen
+                if (Failover208.needsCheck(target)) {
+                    Failover208.attempt(target, replacing = true, onBlocked = { zapBanner = null }) { alt -> scope.launch { player.stop(); start(alt) } }
+                } else { player.stop(); start(target) }
+            }
         }
     }
 

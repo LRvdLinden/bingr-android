@@ -138,6 +138,8 @@ class PlayerController(item: PlayableItem) {
      * provider (Xtream) in gebruik zijn, anders null. Staat los van de streamlimiet van Bingr.
      */
     var providerLimitCheck: (suspend () -> String?)? = null
+    /** Build 208: de start mislukte omdat de provider vol zit: PlayerScreen zoekt dezelfde titel op een andere server. */
+    var onProviderBusy: (() -> Unit)? = null
     private var pausedAt: Long? = null
     private var timeshiftStart: Long? = null        // begin van de catch-up-stream die nu speelt (epoch-ms)
     private var externalCues: List<SubtitleCue> = emptyList()
@@ -570,7 +572,7 @@ class PlayerController(item: PlayableItem) {
         if (check != null && u != null && u.startsWith("http", ignoreCase = true)) {
             scope.launch {
                 val m = runCatching { check() }.getOrNull() ?: return@launch
-                if (!stopped && !dismissed && url == u && errorText == generic) errorText = m
+                if (!stopped && !dismissed && url == u && errorText == generic) { errorText = m; onProviderBusy?.invoke() }
             }
         }
     }
