@@ -83,6 +83,8 @@ class PlayerController(item: PlayableItem) {
         set(v) { _muted = v; engine.muted = v }
     /** Korte melding voor in beeld (bijv. "beeld-in-beeld niet beschikbaar") */
     var notice by mutableStateOf<String?>(null)
+    /** Item waarvoor in deze kijksessie al naar Trakt is doorgegeven dat de gezien-grens bereikt is (zie saveProgress). */
+    private var traktMarkedFor: String? = null
 
     private var stopped = false
     val isStopped: Boolean get() = stopped
@@ -899,7 +901,19 @@ class PlayerController(item: PlayableItem) {
         if (isPreview) return
         val itm = item
         AppScope.launch {
-            if (!(Trakt.isLoggedIn && Trakt.scrobbleEnabled)) return@launch
+            // wel gekoppeld maar niet meedoen (ander profiel dan het hoofdprofiel, geen Lifetime, uitgezet): zeggen waarom,
+            // hooguit één keer per reden per app-start, en niet bij live
+            val why = Trakt.skipReason()
+            if (why != null || !Trakt.isLoggedIn) {
+                if (why != null && announce && itm.type != MediaType.LIVE && skipNotices.first(why) && !stopped && item.id == itm.id) {
+                    notice = when (why) {
+                        TraktAuditLogic.Skip.PROFILE -> L("Trakt: not synced (only the main profile syncs)")
+                        TraktAuditLogic.Skip.PLAN -> L("Trakt: not synced (needs Bingr Lifetime)")
+                        TraktAuditLogic.Skip.SCROBBLE_OFF -> L("Trakt: not synced (turned off in Settings)")
+                    }
+                }
+                return@launch
+            }
             val result: Any? = try {
                 Trakt.scrobble(action, itm, progress)
             } catch (e: CancellationException) {
@@ -944,8 +958,10 @@ class PlayerController(item: PlayableItem) {
         // het via de blijvende wachtrij (als de scrobble-stop het niet al als gezien telde)
         if (Build154Logic.Threshold.watched(position, duration, currentTime, creditsStart)) {
             Store.clearProgress(it.id)
-            val fresh = Watched.markPlayed(it, if (it.type == MediaType.EPISODE) seriesID(it) else null)
-            if (fresh) Trakt.markedWatched(it)
+            Watched.markPlayed(it, if (it.type == MediaType.EPISODE) seriesID(it) else null)
+            // Trakt: elke keer kijken tot de grens gaat één keer naar de wachtrij (zoals Apple en web), ook bij opnieuw kijken
+            // van iets dat al lokaal als gezien stond; eerder alleen de eerste keer, dan kwam een tweede keer nooit op Trakt
+            if (TraktAuditLogic.shouldMarkFromPlayer(traktMarkedFor, it.id)) { traktMarkedFor = it.id; Trakt.markedWatched(it) }
         } else if (position > 0.02) {
             Store.setProgress(
                 it.id,
@@ -1155,6 +1171,9 @@ class PlayerController(item: PlayableItem) {
     companion object {
         /** De speler van het open spelerscherm (voor beeld-in-beeld en MainActivity). */
         var current: PlayerController? = null
+
+        /** Welke "Trakt doet niet mee"-meldingen deze app-start al getoond zijn (één keer per reden). */
+        private val skipNotices = TraktAuditLogic.Once()
 
         val choice: EngineChoice get() = EngineChoice.from(Prefs.string("player.engine"))
 
