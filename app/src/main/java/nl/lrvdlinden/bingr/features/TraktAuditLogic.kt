@@ -49,4 +49,54 @@ object TraktAuditLogic {
 
     /** [markedFor]: id van het item waarvoor in deze kijksessie al naar Trakt is doorgegeven (null = nog niet). */
     fun shouldMarkFromPlayer(markedFor: String?, itemID: String): Boolean = markedFor != itemID
+
+    // MARK: build 206 (Trakt-documentatie gelezen op developer.trakt.tv)
+
+    /** OAuth (device code, token, verversen, intrekken) gaat naar auth.trakt.tv; api.trakt.tv alleen als terugval. */
+    const val OAUTH_PRIMARY = "https://auth.trakt.tv"
+    const val OAUTH_FALLBACK = "https://api.trakt.tv"
+
+    /**
+     * Terugvallen op de andere OAuth-host? Alleen bij een netwerkfout (status null) of een 5xx. Een antwoord als
+     * 400 `invalid_grant` is een echt antwoord van Trakt: dat wordt niet bij een andere host herhaald.
+     */
+    fun oauthFallback(status: Int?): Boolean = status == null || status in 500..599
+
+    /** 400 met `invalid_grant` (bijv. "session not found": tokens van vóór de Trakt-migratie). */
+    fun isInvalidGrant(status: Int?, body: String?): Boolean =
+        status == 400 && body != null && body.contains("invalid_grant", ignoreCase = true)
+
+    /**
+     * Opnieuw koppelen met Trakt nodig na een mislukte verversing: `invalid_grant` bij een poging, of elke poging
+     * een definitieve weigering (400/401/403). Netwerkfouten en 5xx alleen: later opnieuw proberen.
+     */
+    fun refreshNeedsReauth(statuses: List<Int?>, bodies: List<String?>): Boolean {
+        if (statuses.indices.any { isInvalidGrant(statuses[it], bodies.getOrNull(it)) }) return true
+        return statuses.isNotEmpty() && statuses.all { it != null && (it == 400 || it == 401 || it == 403) }
+    }
+
+    /**
+     * Scrobble-stop onder 1%: Trakt antwoordt 422 (te weinig voortgang). Bewust overgeslagen, geen fout.
+     * [progress] in procenten (0..100).
+     */
+    fun scrobbleStopIgnorable(action: String, status: Int, progress: Double): Boolean =
+        action.equals("stop", ignoreCase = true) && status == 422 && progress < 1.0
+
+    /** User-Agent voor Trakt-aanvragen. */
+    fun userAgent(version: String): String = "Bingr/" + version.trim().ifEmpty { "1" }
+
+    /** Sleutels van de plays in één geschiedenis-aanvraag: titel-id + seizoen-aflevering (of film) + watched_at. */
+    fun playKeys(idKey: String, eps: List<Pair<Int, Int>>?, at: String): List<String> =
+        if (eps == null) listOf("$idKey|m|$at") else eps.map { "$idKey|${it.first}-${it.second}|$at" }.distinct()
+
+    /**
+     * Dubbele plays in de wachtrij: dezelfde titel/aflevering met hetzelfde `watched_at` wordt niet twee keer naar
+     * Trakt gestuurd (Trakt telt anders twee plays). True = alles zat al in [sent] (overslaan); anders worden de
+     * sleutels onthouden.
+     */
+    fun alreadySent(sent: MutableSet<String>, keys: List<String>): Boolean {
+        if (keys.isNotEmpty() && keys.all { it in sent }) return true
+        sent.addAll(keys)
+        return false
+    }
 }

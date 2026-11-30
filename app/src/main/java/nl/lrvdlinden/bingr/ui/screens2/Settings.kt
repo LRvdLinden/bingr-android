@@ -470,7 +470,7 @@ fun SettingsScreen() {
                             })
                         // build 173: blijvend ongeldig token: opnieuw koppelen (de wachtrij blijft bewaard)
                         if (Trakt.needsReauth) {
-                            S2Row(L("Sign in to Trakt again"), icon = Icons.Default.Link, tint = Theme.red, onClick = { Trakt.resetForReauth() })
+                            S2Row(L("Reconnect with Trakt"), icon = Icons.Default.Link, tint = Theme.red, onClick = { Trakt.resetForReauth() })
                         }
                         S2Row(L("Sign out of Trakt"), icon = Icons.AutoMirrored.Filled.Logout, tint = Theme.red, onClick = { Trakt.logout() })
                     } else {
@@ -1241,7 +1241,7 @@ private fun S2TraktStatus() {
         val text = when {
             syncing -> L("Syncing with Trakt…")
             Trakt.justSynced -> L("Up to date")
-            Trakt.needsReauth -> L("Sign in to Trakt again")
+            Trakt.needsReauth -> L("Reconnect with Trakt")
             else -> Trakt.lastRefresh?.let { L("Trakt synced %@", s2Time(it)) } ?: L("Sync now")
         }
         Text(text, color = if (lit) Color.Black else Theme.secondary, fontSize = tsp(12), fontWeight = FontWeight.Medium, maxLines = 1)
