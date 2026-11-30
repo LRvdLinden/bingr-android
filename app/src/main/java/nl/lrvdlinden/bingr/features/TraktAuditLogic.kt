@@ -85,6 +85,26 @@ object TraktAuditLogic {
     /** User-Agent voor Trakt-aanvragen. */
     fun userAgent(version: String): String = "Bingr/" + version.trim().ifEmpty { "1" }
 
+    /**
+     * Build 206: wat lokaal gezien is, is leidend; Trakt is alleen een extra laag. Gezien = lokaal gezien, of (alleen als Trakt
+     * meedoet: gekoppeld, hoofdprofiel, Lifetime) een treffer van Trakt. Zonder token, na uitloggen of na `invalid_grant`
+     * verandert er dus niets aan wat lokaal gezien is.
+     */
+    fun watchedWith(local: Boolean, traktOn: Boolean, traktHit: Boolean): Boolean = local || (traktOn && traktHit)
+
+    /** Build 206: hervatpunt: lokaal eerst, Trakt alleen als er lokaal niets is; zonder beide 0. */
+    fun resumeFraction(local: Double?, trakt: Double?): Double = local ?: trakt ?: 0.0
+
+    /**
+     * Build 206: vergelijkingswaarde van /sync/last_activities per onderdeel (movies.watched_at, episodes.watched_at,
+     * movies.paused_at, episodes.paused_at, watchlist.updated_at) in plaats van alleen `all` (dat ook bij waarderingen en
+     * lijsten verandert). Zijn alle onderdelen onbekend, dan terugval op [all].
+     */
+    fun activitySignature(all: String?, parts: List<String?>): String? {
+        if (parts.all { it.isNullOrEmpty() }) return all
+        return parts.joinToString("|") { it ?: "" }
+    }
+
     /** Sleutels van de plays in één geschiedenis-aanvraag: titel-id + seizoen-aflevering (of film) + watched_at. */
     fun playKeys(idKey: String, eps: List<Pair<Int, Int>>?, at: String): List<String> =
         if (eps == null) listOf("$idKey|m|$at") else eps.map { "$idKey|${it.first}-${it.second}|$at" }.distinct()

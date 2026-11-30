@@ -533,7 +533,12 @@ object Trakt {
         justSyncedJob?.cancel(); justSynced = false
         val started = System.currentTimeMillis()
         try {
-            val act = get("/sync/last_activities").jS("all")
+            val actJ = get("/sync/last_activities")
+            // build 206: per onderdeel vergelijken (gezien, gepauzeerd, watchlist) in plaats van alleen `all`
+            val act = TraktAuditLogic.activitySignature(actJ.jS("all"), listOf(
+                actJ.jO("movies").jS("watched_at"), actJ.jO("episodes").jS("watched_at"),
+                actJ.jO("movies").jS("paused_at"), actJ.jO("episodes").jS("paused_at"),
+                actJ.jO("watchlist").jS("updated_at")))
             if (!force && act != null && act == lastActivity && (watchedMovies.isNotEmpty() || watchedEpisodes.isNotEmpty())) {
                 lastRefresh = System.currentTimeMillis()
                 noteSuccess()
