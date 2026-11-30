@@ -1,0 +1,223 @@
+package nl.lrvdlinden.bingr
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Build 208: bezette provider-stream → dezelfde titel automatisch op een andere server van het account.
+ * De beslissingen staan in [Build208Logic] (met unittests); dit is de Android-kant: controleren, alternatief zoeken,
+ * banner en melding "Alle streams bezet".
+ *
+ * Wat er al speelt wordt hier NOOIT gestopt of gepauzeerd: [attempt] controleert en zoekt eerst (alleen netwerkverzoeken
+ * naar user_info en de cache van de andere servers) en roept pas daarna [go] aan, de plek waar de huidige speler
+ * wordt vervangen. Is er niets vrij, dan wordt [go] niet aangeroepen en blijft alles zoals het was.
+ *
+ * Staat los van de streamlimiet van het Bingr-account (403 stream_limit, "Too many people are watching"): dat blijft
+ * zoals het is, zie PlayerController.blockedByLimit en Account.streamStart.
+ */
+object Failover208 {
+    /** Korte banner na een geslaagde omleiding (verdwijnt vanzelf, blokkeert niets). */
+    var banner by mutableStateOf<String?>(null); private set
+    /** Melding "Alle streams bezet" (null = geen). */
+    var alert by mutableStateOf<Alert?>(null); private set
+    /** "Opnieuw proberen" loopt. */
+    var retrying by mutableStateOf(false); private set
+
+    /** Servers van de tegels in multiview (blijven doorspelen, tellen mee als eigen verbindingen). */
+    var keptTiles: List<String?> = emptyList()
+
+    class Alert(
+        val itemTitle: String,
+        val rows: List<Build208Logic.Row>,
+        val somethingPlaying: Boolean,
+        internal val retry: () -> Unit,
+    )
+
+    private var job: Job? = null
+    private var bannerJob: Job? = null
+
+    // MARK: voorcontrole (synchroon, zonder netwerk)
+
+    private fun serverID(item: PlayableItem): String? = item.sourceID ?: Playlists.source?.id
+    private fun sourceOf(id: String?): PlaylistSource? =
+        id?.let { i -> Store.playlists.firstOrNull { it.id.equals(i, ignoreCase = true) } }
+
+    private fun replacedOwn(serverID: String, replacing: Boolean): Int {
+        if (!replacing) return 0
+        val cur = AppState.playing ?: return 0
+        return if ((cur.sourceID ?: Playlists.source?.id)?.equals(serverID, ignoreCase = true) == true) 1 else 0
+    }
+
+    private fun keptOwn(serverID: String): Int {
+        if (!AppState.showMultiview) return 0
+        val active = Playlists.source?.id
+        return keptTiles.count { (it ?: active)?.equals(serverID, ignoreCase = true) == true }
+    }
+
+    /** Heeft deze start een controle nodig? Alleen Xtream (daar staat de limiet), en niet als de verse cache al zegt dat er plek is. */
+    fun needsCheck(item: PlayableItem, replacing: Boolean = true): Boolean {
+        if (item.stremio != null) return false
+        val src = sourceOf(serverID(item)) ?: return false
+        if (src.kind != PlaylistKind.XTREAM) return false
+        val c = ProviderLimit.cached(src) ?: return true
+        val busy = Build208Logic.isBusy(c.first.max, c.first.active, replacedOwn(src.id, replacing), keptOwn(src.id))
+        return !Build208Logic.cacheUsable(c.second, busy)
+    }
+
+    // MARK: de poging
+
+    /**
+     * Controleer of [item] kan starten en roep dan [go] aan met het item om af te spelen (het oorspronkelijke, of
+     * hetzelfde op een andere server). [replacing]: de nieuwe start vervangt de speler die nu speelt (die verbinding
+     * komt dan vrij). [knownBusy]: de oorspronkelijke server is al als bezet gebleken (herstel na een mislukte start).
+     */
+    fun attempt(item: PlayableItem, replacing: Boolean, knownBusy: Boolean = false, onBlocked: () -> Unit = {}, go: (PlayableItem) -> Unit) {
+        job?.cancel()
+        job = AppScope.launch {
+            val r = try { resolve(item, replacing, knownBusy) } catch (e: CancellationException) { throw e } catch (_: Exception) { Result.Proceed }
+            when (r) {
+                is Result.Proceed -> { clearAlert(); go(item) }
+                is Result.Redirect -> { clearAlert(); go(r.item); showBanner(L("%@ is busy. Bingr is now playing %@ via %@.", r.from, item.displayTitle, r.to)) }
+                is Result.Blocked -> {
+                    onBlocked()
+                    retrying = false
+                    val others = playsOnWhileTrying(replacing, knownBusy)
+                    alert = Alert(item.displayTitle, r.rows, others) { attempt(item, replacing, knownBusy, onBlocked, go) }
+                }
+            }
+        }
+    }
+
+    /** Speelt er iets dat gewoon doorspeelt? Dan staat dat in de tekst van de melding. */
+    private fun playsOnWhileTrying(replacing: Boolean, recovering: Boolean): Boolean {
+        val player = AppState.playing != null && replacing && !recovering
+        return player || AppState.showMultiview || runCatching { Radio.playing }.getOrDefault(false)
+    }
+
+    private sealed class Result {
+        object Proceed : Result()
+        class Redirect(val item: PlayableItem, val from: String, val to: String) : Result()
+        class Blocked(val rows: List<Build208Logic.Row>) : Result()
+    }
+
+    private suspend fun resolve(item: PlayableItem, replacing: Boolean, knownBusy: Boolean): Result {
+        if (item.stremio != null) return Result.Proceed
+        val src = sourceOf(serverID(item)) ?: return Result.Proceed
+        if (src.kind != PlaylistKind.XTREAM) return Result.Proceed
+        if (!knownBusy) {
+            val c = ProviderLimit.fresh(src) ?: return Result.Proceed       // onbekend: gewoon proberen
+            if (!Build208Logic.isBusy(c.max, c.active, replacedOwn(src.id, replacing), keptOwn(src.id))) return Result.Proceed
+        }
+        // oorspronkelijke server is bezet: dezelfde titel op de andere servers zoeken, op volgorde
+        val original = Build208Logic.Candidate(src.id, src.name, hasTitle = true, busy = true)
+        val isReplay = item.id.contains("-cu-")
+        val canSearch = Build208Logic.canSearchAlternatives(item.type.name, item.stremio != null, isReplay)
+        val found = if (canSearch) alternatives(item, src) else emptyMap()
+        val others = ArrayList<Build208Logic.Candidate>()
+        val items = HashMap<String, PlayableItem>()
+        for (p in Store.playlists) {
+            if (p.id.equals(src.id, ignoreCase = true)) continue
+            val alt = found[p.id.lowercase()]
+            var busy = false
+            var play: PlayableItem? = null
+            if (alt != null) {
+                if (p.kind == PlaylistKind.XTREAM) {
+                    val c = ProviderLimit.fresh(p)
+                    busy = c != null && Build208Logic.isBusy(c.max, c.active, replacedOwn(p.id, replacing), keptOwn(p.id))
+                }
+                if (!busy) play = alt()                      // MAC-portal: pas nu de afspeellink aanmaken
+            }
+            others += Build208Logic.Candidate(p.id, p.name, hasTitle = alt != null && (busy || play != null), busy = busy)
+            if (play != null) items[p.id] = play
+            Build208Logic.pickNext(others, src.id)?.let { n ->
+                items[n.id]?.let { return Result.Redirect(it, original.name, n.name) }
+            }
+        }
+        return Result.Blocked(Build208Logic.report(original, others))
+    }
+
+    // MARK: dezelfde titel op andere servers (hergebruikt de "andere bronnen"-zoeklogica)
+
+    /** server-id (kleine letters) → afspeelbaar item op die server; lazy, want een MAC-portal maakt pas bij afspelen een link. */
+    private suspend fun alternatives(item: PlayableItem, src: PlaylistSource): Map<String, suspend () -> PlayableItem?> {
+        val out = LinkedHashMap<String, suspend () -> PlayableItem?>()
+        when (item.type) {
+            MediaType.LIVE -> {
+                val ch = channelOf(item, src) ?: return out
+                for (h in BackupSources.channels(ch, excludeID = src.id)) {
+                    out[h.source.id.lowercase()] = {
+                        BackupSources.resolve(h, live = true)?.let { u ->
+                            item.copy(url = u, stalkerCmd = null, sourceID = h.source.id, channelID = null)
+                        }
+                    }
+                }
+            }
+            MediaType.MOVIE -> {
+                for (h in BackupSources.movies(item.title, item.year ?: item.subtitle?.toIntOrNull(), excludeID = src.id)) {
+                    out[h.source.id.lowercase()] = {
+                        BackupSources.resolve(h, live = false)?.let { u ->
+                            item.copy(url = u, stalkerCmd = null, sourceID = h.source.id)
+                        }
+                    }
+                }
+            }
+            MediaType.EPISODE -> {
+                val season = item.season ?: return out
+                val number = item.episode ?: return out
+                val hits = runCatching { Playlists.otherSources(item.title, item.year, isShow = true, excludingID = item.seriesID ?: "") }
+                    .getOrDefault(emptyList())
+                for (h in hits) {
+                    if (h.playlist.id.equals(src.id, ignoreCase = true) || out.containsKey(h.playlist.id.lowercase())) continue
+                    val series = h.item as? Series ?: continue
+                    out[h.playlist.id.lowercase()] = {
+                        val eps = runCatching { Playlists.episodes(series) }.getOrDefault(emptyList())
+                        eps.firstOrNull { it.season == season && it.number == number }?.takeIf { it.streamURL != null }?.let { e ->
+                            Playables.episode(e, series, item.imdbID).copy(resumeAt = item.resumeAt)
+                        }
+                    }
+                }
+            }
+            else -> {}
+        }
+        return out
+    }
+
+    private suspend fun channelOf(item: PlayableItem, src: PlaylistSource): Channel? {
+        val id = item.channelID ?: item.id
+        if (AllServers.isActive(src.id)) {
+            return Playlists.library.channels.firstOrNull { it.id == id }
+                ?: Playlists.rawLibrary.channels.firstOrNull { it.id == id }
+        }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { Playlists.readCatalog(src) }.getOrNull()?.channels?.firstOrNull { it.id == id }
+        }
+    }
+
+    // MARK: banner en melding
+
+    private fun showBanner(text: String) {
+        banner = text
+        bannerJob?.cancel()
+        bannerJob = AppScope.launch { delay(6_000); banner = null }
+    }
+
+    fun dismissBanner() { banner = null }
+
+    /** "Opnieuw proberen": herhaalt het zoeken; de melding blijft staan (met spinner) tot er iets vrij is of de gebruiker sluit. */
+    fun retry() {
+        val a = alert ?: return
+        if (retrying) return
+        retrying = true
+        a.retry()
+    }
+
+    /** Melding sluiten (ook het lopende zoeken stopt). Wat al speelt blijft ongemoeid. */
+    fun close() { job?.cancel(); retrying = false; alert = null }
+
+    private fun clearAlert() { alert = null; retrying = false }
+}

@@ -421,6 +421,22 @@ object ProviderLimit {
     private fun client(s: PlaylistSource?): XtreamClient? =
         s?.takeIf { it.kind == PlaylistKind.XTREAM }?.let { XtreamClient(it, Store.secret(it.passwordKey) ?: "") }
 
+    /** Build 208: laatst bekende limiet van deze server (Xtream) en hoe oud die is (ms), of null. */
+    fun cached(s: PlaylistSource?): Pair<ProviderConnections, Long>? {
+        val x = client(s) ?: return null
+        val e = cache["${x.server}|${x.username}"] ?: return null
+        return e.first to (System.currentTimeMillis() - e.second)
+    }
+
+    /**
+     * Build 208: verse stand van de provider (user_info) vóór het starten van een stream; null als er geen Xtream-server
+     * is, de server de limiet niet meestuurt of niet binnen [timeoutMs] antwoordt. Stopt of start zelf geen stream.
+     */
+    suspend fun fresh(s: PlaylistSource?, timeoutMs: Long = 3_000): ProviderConnections? {
+        val x = client(s) ?: return null
+        return runCatching { kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { x.connections() } }.getOrNull()
+    }
+
     /** Vóór het afspelen: de limiet van de provider alvast ophalen (alleen Xtream; blokkeert niets). */
     suspend fun prime(s: PlaylistSource?) {
         val x = client(s) ?: return

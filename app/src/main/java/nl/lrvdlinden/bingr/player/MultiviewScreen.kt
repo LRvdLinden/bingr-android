@@ -194,6 +194,9 @@ fun MultiviewScreen(onClose: () -> Unit) {
             MainActivity.current?.keepScreenOn(false)
         }
     }
+    // build 208: welke servers de tegels gebruiken (tellen mee als eigen verbindingen bij het zoeken naar een vrije stream)
+    LaunchedEffect(tiles.size) { Failover208.keptTiles = tiles.map { it.channel.sourceID } }
+    DisposableEffect(Unit) { onDispose { Failover208.keptTiles = emptyList() } }
     LaunchedEffect(tiles.size) {
         if (isTV && tiles.isNotEmpty() && !picking) { delay(150); runCatching { firstTile.requestFocus() } }
     }

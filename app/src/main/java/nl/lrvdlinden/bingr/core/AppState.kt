@@ -170,6 +170,17 @@ object AppState {
     private fun playNow(item: PlayableItem, zap: List<Channel>) {
         // build 200: zonder plan (de plankeuze staat erover) start er niets
         if (!Build200Logic.NoPlan.mayPlay(Activation.required)) return
+        // build 208: eerst kijken of de provider een vrije verbinding heeft; is de server bezet, dan dezelfde titel op een andere
+        // server van het account. Dit gebeurt VOOR er iets gestopt wordt: wat nu speelt (speler, multiview, radio) blijft
+        // doorspelen tot er zeker iets nieuws start. Zonder controle (geen Xtream, verse cache: plek) start het meteen, zoals voorheen.
+        if (Failover208.needsCheck(item)) {
+            Failover208.attempt(item, replacing = true) { startNow(it, zap) }
+            return
+        }
+        startNow(item, zap)
+    }
+
+    private fun startNow(item: PlayableItem, zap: List<Channel>) {
         StartTiming.begin(item.title)
         liveZapList = zap
         // leeftijdscontrole die nog loopt (build 59): hoort bij deze titel, de speler wacht er bij het eerste beeld op

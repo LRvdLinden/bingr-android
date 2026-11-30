@@ -68,7 +68,9 @@ fun BingrRoot() {
         // het scherm Activeer Lifetime over alles heen (na "Too many devices"; niet op splash en inloggen)
         val activate = limit == null && (Activation.required || Entitlements.connectRequired) &&
             (AppState.stage == AppState.Stage.PICKER || AppState.stage == AppState.Stage.MAIN)
-        val covered = AppState.playing != null || AppState.showMultiview || limit != null || activate
+        // build 208: de melding "Alle streams bezet" ligt boven alles; daaronder (ook de speler) neemt geen focus
+        val busyAlert = Failover208.alert != null
+        val covered = AppState.playing != null || AppState.showMultiview || limit != null || activate || busyAlert
         Box(Modifier.fillMaxSize().blockFocus(covered)) {
             Crossfade(targetState = AppState.stage, animationSpec = tween(450), label = "stage") { stage ->
                 when (stage) {
@@ -85,13 +87,13 @@ fun BingrRoot() {
             key(due.id) { ReminderBanner(due) }
         }
         if (AppState.showMultiview) {
-            FullLayer(Modifier.blockFocus(AppState.playing != null || limit != null || activate)) {
+            FullLayer(Modifier.blockFocus(AppState.playing != null || limit != null || activate || busyAlert)) {
                 MultiviewScreen(onClose = { AppState.showMultiview = false })
             }
         }
         val item = AppState.playing
         if (item != null) {
-            FullLayer(Modifier.blockFocus(limit != null || activate)) { PlayerScreen(item = item, onClose = { AppState.playing = null }) }
+            FullLayer(Modifier.blockFocus(limit != null || activate || busyAlert)) { PlayerScreen(item = item, onClose = { AppState.playing = null }) }
         }
         if (limit != null) {
             FullLayer { TooManyDevicesScreen(limit) }
@@ -136,6 +138,8 @@ fun BingrRoot() {
         }
         // build 88: upgraden naar Lifetime (boven alles, ook boven de speler en "Too many devices")
         UpgradeDialogHost()
+        // build 208: banner na een omleiding naar een andere server en de melding "Alle streams bezet"
+        if (limit == null && !activate) BusyOverlay208()
     }
 }
 
