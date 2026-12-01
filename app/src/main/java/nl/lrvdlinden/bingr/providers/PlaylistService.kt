@@ -1346,9 +1346,14 @@ object Playlists {
     private const val splashKey = "splash.posters"
 
     /** Poster-URL's van films/series voor de splash (bewaard zodra een afspeellijst geladen is), geschud. */
-    fun splashPosters(): List<String> = runCatching {
-        Http.json.decodeFromString(ListSerializer(String.serializer()), Prefs.string(splashKey) ?: "[]")
-    }.getOrDefault(emptyList()).shuffled()
+    fun splashPosters(): List<String> {
+        // build 211: eerst de top 10 films en series van de week (server `splash-covers`), anders covers uit je eigen bibliotheek
+        val top = SplashCovers211.stored()
+        if (top.isNotEmpty()) return top.shuffled()
+        return runCatching {
+            Http.json.decodeFromString(ListSerializer(String.serializer()), Prefs.string(splashKey) ?: "[]")
+        }.getOrDefault(emptyList()).shuffled()
+    }
 
     private fun saveSplashPosters(lib: Library) {
         val urls = (lib.movies.take(300).mapNotNull { it.poster } + lib.series.take(200).mapNotNull { it.poster }).shuffled()

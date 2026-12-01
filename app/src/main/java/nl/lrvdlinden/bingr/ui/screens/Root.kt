@@ -218,7 +218,13 @@ private class SeededRandom(seed: ULong) {
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     val tv = AppState.isTV
-    val posters = remember { runCatching { Playlists.splashPosters() }.getOrDefault(emptyList()).shuffled() }
+    var posters by remember { mutableStateOf(runCatching { Playlists.splashPosters() }.getOrDefault(emptyList()).shuffled()) }
+    // build 211: allereerste start (nog geen lijst): even proberen de top 10 op te halen; anders op de achtergrond verversen
+    LaunchedEffect(Unit) {
+        if (SplashCovers211.stored().isEmpty()) {
+            if (SplashCovers211.refresh(1500)) posters = runCatching { Playlists.splashPosters() }.getOrDefault(emptyList())
+        } else SplashCovers211.refreshInBackground()
+    }
     var elapsed by remember { mutableLongStateOf(0L) }
     var dim by remember { mutableStateOf(false) }
     var lettersIn by remember { mutableIntStateOf(0) }
