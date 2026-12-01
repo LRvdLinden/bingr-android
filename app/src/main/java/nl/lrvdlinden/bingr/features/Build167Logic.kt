@@ -195,6 +195,32 @@ object Build167Logic {
 
         /** Telefoon: knop naar de betaalpagina; tv (of geen browser): QR-code met het adres. */
         fun showQR(tv: Boolean, noBrowser: Boolean): Boolean = tv || noBrowser
+
+        /**
+         * Build 209: de hoofdknop heet "Kies een plan" (geen prijs, geen "Lifetime"). Sleutel van de vertaling.
+         * Op Android en Android TV opent hij de plannenpagina van de server (`upgrade.url`) in de browser (tv: QR-code).
+         */
+        const val CTA_LABEL = "Choose a plan"
+        const val TITLE = "Choose your plan"
+        const val BODY = "Choose a plan, then create your Bingr account. Already have an account? Sign in."
+
+        enum class CtaAction { OPEN_BROWSER, SHOW_QR }
+
+        fun ctaAction(tv: Boolean, noBrowser: Boolean): CtaAction = if (showQR(tv, noBrowser)) CtaAction.SHOW_QR else CtaAction.OPEN_BROWSER
+
+        /**
+         * Adres achter de knop: `upgrade.url` van de server (anders het standaardadres) met `guest=1`, want wie nog niet is
+         * ingelogd koopt als gast (eerst betalen, dan het account). Een bestaande `guest=` wordt vervangen.
+         */
+        fun chooseUrl(base: String): String {
+            val hashAt = base.indexOf('#')
+            val main = if (hashAt >= 0) base.substring(0, hashAt) else base
+            val frag = if (hashAt >= 0) base.substring(hashAt) else ""
+            val q = main.indexOf('?')
+            val path = if (q >= 0) main.substring(0, q) else main
+            val params = if (q >= 0) main.substring(q + 1).split('&').filter { it.isNotEmpty() && !it.startsWith("guest=") } else emptyList()
+            return path + "?" + (params + "guest=1").joinToString("&") + frag
+        }
     }
 
     object Screen {
