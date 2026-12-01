@@ -384,9 +384,13 @@ object LifetimeWelcome {
 
     val buyFirst: Boolean get() = Build167Logic.Welcome.buyFirst(config, System.currentTimeMillis())
 
-    /** Gastaankoop op bingr.online in de browser; false = geen browser (dan de QR-code). */
+    /** Build 209: `upgrade.url` van de server (anders het standaardadres), als gastpagina. */
+    fun chooseUrl(): String = Build167Logic.Welcome.chooseUrl(Entitlements.upgradeUrl)
+
+    /** Plannenpagina op bingr.online in de browser; false = geen browser (dan de QR-code). */
     fun openGuest(ctx: Context): Boolean {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(Build167Logic.Welcome.GUEST_URL))
+        if (!Build141Logic.TrustedHosts.isWebURL(chooseUrl())) return false
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(chooseUrl()))
             .addCategory(Intent.CATEGORY_BROWSABLE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         // build 193: betaaltrechter, de betaalpagina is geopend
@@ -395,8 +399,8 @@ object LifetimeWelcome {
 }
 
 /**
- * Welkomstscherm na de overgangsdatum (nog niet ingelogd): Koop Lifetime (telefoon: knop naar
- * https://bingr.online/upgrade/?guest=1; tv: QR-code met dat adres) en daaronder Ik heb al een account / Inloggen.
+ * Welkomstscherm na de overgangsdatum (nog niet ingelogd, build 209): Kies je plan, knop "Kies een plan" (telefoon: knop naar
+ * upgrade.url met ?guest=1; tv: QR-code met dat adres) en daaronder Ik heb al een account / Inloggen.
  * Na betalen maakt de koper zijn account op bingr.online (of logt in); daarna gewoon inloggen in de app.
  */
 @Composable
@@ -418,24 +422,18 @@ fun LifetimeWelcomeScreen(onSignIn: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(tvs(12)),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LifetimeMark(tvs(28))
-                Spacer(Modifier.width(tvs(10)))
-                Text(L("Bingr Lifetime"), color = Color.White, fontSize = tsp(24), fontWeight = FontWeight.Bold)
-            }
-            Text(L("Buy Bingr Lifetime first, then create your account with the same email address."),
-                color = Theme.secondary, fontSize = tsp(15), textAlign = TextAlign.Center)
-            Text(L("Pay once, keep it forever. No subscription."), color = Theme.secondary, fontSize = tsp(12),
+            Text(L("Choose your plan"), color = Color.White, fontSize = tsp(24), fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center)
+            Text(L("Choose a plan, then create your Bingr account. Already have an account? Sign in."), color = Theme.secondary, fontSize = tsp(15), textAlign = TextAlign.Center)
             if (showQR) {
-                val url = Build167Logic.Welcome.GUEST_URL
+                val url = LifetimeWelcome.chooseUrl()
                 QrCodeImage(url, tvs(170))
                 Text(Build167Logic.Links.display(url), color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center)
-                Text(L("Scan the QR code with your phone's camera to buy Lifetime on bingr.online."), color = Theme.secondary,
+                Text(L("Scan the QR code with your phone's camera to choose a plan on bingr.online."), color = Theme.secondary,
                     fontSize = tsp(12), textAlign = TextAlign.Center)
             } else {
-                NetflixButton(L("Buy Lifetime"), LifetimeIcon, kind = NetflixKind.ACCENT,
+                NetflixButton(L("Choose a plan"), kind = NetflixKind.ACCENT,
                     modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).focusRequester(first)) {
                     if (!LifetimeWelcome.openGuest(ctx)) noBrowser = true
                 }
