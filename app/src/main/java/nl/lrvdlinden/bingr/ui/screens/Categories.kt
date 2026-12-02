@@ -593,7 +593,21 @@ fun CategoryPageScreen(ref: CategoryRef, initial: Filter, onClose: () -> Unit) {
     val sorted by produceState<List<DetailTarget>?>(null, members, kind, sort, sortVersion, locale) {
         value = withContext(Dispatchers.Default) { sortTitles(members?.targets(kind).orEmpty(), sort, locale) }
     }
-    val titles = sorted.orEmpty()
+    // build 217: genrefilter (meerdere genres, AND); de genres komen uit de caches en worden completer zodra TMDB is aangevuld
+    var genreSel by remember(ref) { mutableStateOf(emptySet<String>()) }
+    var genreMenu by remember { mutableStateOf(false) }
+    val ageVersion = AgeRatings.version
+    val genreMap by produceState<Map<String, Set<String>>>(emptyMap(), members, kind, sortVersion, ageVersion) {
+        value = withContext(Dispatchers.Default) {
+            members?.targets(kind).orEmpty().associate { GenreFilter217.key(it) to GenreFilter217.genresOf(it) }
+        }
+    }
+    val genreCounts = remember(genreMap) { Build217Logic.counts(genreMap.values.toList()) }
+    val genreOptions = remember(genreCounts, genreSel) { Build217Logic.options(genreCounts, genreSel) }
+    val allTitles = sorted.orEmpty()
+    val titles = remember(allTitles, genreSel, genreMap) {
+        if (genreSel.isEmpty()) allTitles else allTitles.filter { Build217Logic.matches(genreMap[GenreFilter217.key(it)].orEmpty(), genreSel) }
+    }
     val firstFocus = rememberInitialFocus(key = ref)
     val genre = ref.genre?.let { Genres.bySlug[it] }
     val colors = genre?.colors ?: Genres.serverColors(ref.server ?: "")
@@ -640,6 +654,18 @@ fun CategoryPageScreen(ref: CategoryRef, initial: Filter, onClose: () -> Unit) {
                                 Prefs.put("categories.sort", s.raw)
                             }
                         }
+                        // build 217: genrefilter naast het sorteren
+                        if (genreOptions.isNotEmpty()) item(key = "genre217") {
+                            Box {
+                                Pill(L("Genre") + (if (genreSel.isNotEmpty()) " · ${Build217Logic.badge(genreSel)}" else ""), genreSel.isNotEmpty(), null) { genreMenu = true }
+                                GenreFilterMenu(
+                                    genreMenu, genreOptions, genreSel,
+                                    onToggle = { g -> genreSel = if (g in genreSel) genreSel - g else genreSel + g },
+                                    onClear = { genreSel = emptySet(); genreMenu = false },
+                                    onDismiss = { genreMenu = false }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -657,7 +683,8 @@ fun CategoryPageScreen(ref: CategoryRef, initial: Filter, onClose: () -> Unit) {
                 }
             } else if (titles.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(L("No titles in this category yet."), color = Theme.secondary, fontSize = tsp(14), modifier = Modifier.padding(top = 30.dp))
+                    Text(if (genreSel.isNotEmpty()) L("No titles match this genre filter.") else L("No titles in this category yet."),
+                        color = Theme.secondary, fontSize = tsp(14), modifier = Modifier.padding(top = 30.dp))
                 }
             }
             itemsIndexed(titles, key = { _, t -> (if (t.isSeries) "s:" else "m:") + t.id }) { _, t ->

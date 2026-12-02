@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Een categorie die volledig getoond wordt ("Bekijk allemaal"). */
 data class CategoryTarget(val title: String, val items: List<DetailTarget>)
@@ -98,6 +102,18 @@ fun CategoryScreen(target: CategoryTarget, onClose: () -> Unit) {
         })
         order.map { items[it] }
     }
+    // build 217: genrefilter (meerdere genres, AND) naast sorteren
+    var genreSel by remember(target) { mutableStateOf(emptySet<String>()) }
+    var genreMenu by remember { mutableStateOf(false) }
+    val ageVersion = AgeRatings.version
+    val genreMap by produceState<Map<String, Set<String>>>(emptyMap(), target, metaVersion, ageVersion) {
+        value = withContext(Dispatchers.Default) { target.items.associate { GenreFilter217.key(it) to GenreFilter217.genresOf(it) } }
+    }
+    val genreCounts = remember(genreMap) { Build217Logic.counts(genreMap.values.toList()) }
+    val genreOptions = remember(genreCounts, genreSel) { Build217Logic.options(genreCounts, genreSel) }
+    val shown = remember(sorted, genreSel, genreMap) {
+        if (genreSel.isEmpty()) sorted else sorted.filter { Build217Logic.matches(genreMap[GenreFilter217.key(it)].orEmpty(), genreSel) }
+    }
     val firstFocus = rememberInitialFocus()
 
     Column(Modifier.fillMaxSize().background(Theme.bg).statusBarsPadding()) {
@@ -115,6 +131,22 @@ fun CategoryScreen(target: CategoryTarget, onClose: () -> Unit) {
                 target.title.uppercase(), color = Color.White, fontSize = Theme.titleSize, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
+            // build 217: genrefilter (meerdere genres)
+            if (genreOptions.isNotEmpty()) Box {
+                Box(
+                    Modifier.size(tvs(40)).focusLift(1.12f) { genreMenu = true }.clip(CircleShape)
+                        .background(if (tv) Color.White.copy(alpha = 0.1f) else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.FilterList, L("Genre"), tint = if (genreSel.isNotEmpty()) Theme.red else Color.White, modifier = Modifier.size(tvs(22)))
+                }
+                GenreFilterMenu(
+                    genreMenu, genreOptions, genreSel,
+                    onToggle = { g -> genreSel = if (g in genreSel) genreSel - g else genreSel + g },
+                    onClear = { genreSel = emptySet(); genreMenu = false },
+                    onDismiss = { genreMenu = false }
+                )
+            }
             Box {
                 Box(
                     Modifier.size(tvs(40)).focusLift(1.12f) { menu = true }.clip(CircleShape)
@@ -138,7 +170,7 @@ fun CategoryScreen(target: CategoryTarget, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(tvs(18)),
             modifier = Modifier.fillMaxSize()
         ) {
-            itemsIndexed(sorted) { i, t ->
+            itemsIndexed(shown) { i, t ->
                 CategoryCell(
                     t,
                     Modifier
