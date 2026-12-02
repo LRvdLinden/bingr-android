@@ -4,6 +4,15 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per versie (met het nieuwste buildnummer van die versie), ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
+## Versie 1.1.7 · Build 220
+_2 december 2026_
+
+### Android en Android TV
+
+**Opgelost**
+
+- Opgelost: een titel in Mijn lijst, favorieten of Verder kijken van een server die je hebt verwijderd, wordt nu ook gevonden op je andere servers als hij daar net anders heet (bijvoorbeeld zonder het label ‘NF - ’ of met een ondertitel).
+
 ## Versie 1.1.6 · Build 219
 _2 december 2026_
 
