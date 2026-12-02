@@ -64,6 +64,18 @@ fun main() {
     eq("bestLoose: Dune vs Dune: Part Two met jaar", L.bestLoose(L.Wanted("movie", "NF - Dune", 2021),
         listOf(L.Candidate("s3", "13", "movie", "Dune: Part Two", year = 2024), L.Candidate("s3", "12", "movie", "Dune", year = 2021)), listOf("s3"))?.key, "s3|12")
 
+    // build 220 (pariteit met web): bevat-matching, ander soort
+    eq("bestLoose: bevat, klein verschil", L.bestLoose(L.Wanted("movie", "Unabomber", 2025),
+        listOf(L.Candidate("s3", "40", "movie", "The Unabomber", year = 2025)), listOf("s3"))?.key, "s3|40")
+    eq("bestLoose: bevat, te groot verschil", L.bestLoose(L.Wanted("movie", "Unabomber", 2025),
+        listOf(L.Candidate("s3", "41", "movie", "The Hunt For The Unabomber Special", year = 2025)), listOf("s3")), null)
+    eq("bestLoose: film is op andere server serie, jaar past", L.bestLoose(L.Wanted("movie", "NF - UNABOMBER", 2025),
+        listOf(L.Candidate("s3", "42", "series", "UNABOMBER", year = 2025)), listOf("s3"))?.key, "s3|42")
+    eq("bestLoose: ander soort zonder jaar = geen match", L.bestLoose(L.Wanted("movie", "NF - UNABOMBER", null),
+        listOf(L.Candidate("s3", "42", "series", "UNABOMBER")), listOf("s3")), null)
+    eq("bestLoose: ander soort, twee kandidaten = geen match", L.bestLoose(L.Wanted("movie", "UNABOMBER", 2025),
+        listOf(L.Candidate("s3", "42", "series", "UNABOMBER", year = 2025), L.Candidate("s4", "43", "series", "UNABOMBER", year = 2025)), listOf("s3", "s4")), null)
+
     println("Build 220: $checks controles, $failures fout")
     if (failures > 0) System.exit(1)
 }

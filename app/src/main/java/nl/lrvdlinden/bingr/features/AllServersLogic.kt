@@ -135,10 +135,12 @@ object AllServersLogic {
     }
 
     /**
-     * Build 220: tweede poging als [best] niets vindt (de titel heet op de andere server net anders, bijv. "NF - UNABOMBER"
-     * → "Unabomber: ..."). Op de opgeschoonde titel: gelijk, of de ene begint met de andere op een woordgrens (de kortste
-     * minstens 4 tekens). Een TMDB-id dat beide kanten hebben en verschilt, sluit uit. Alleen als het jaar overeenkomt (beide
-     * bekend, ±1) of als er precies één kandidaat overblijft; bij meer dan één zonder jaar-overeenkomst geen match.
+     * Build 220: tweede poging als [best] niets vindt (de titel heet op de andere server net anders). Op de opgeschoonde
+     * titel: gelijk; de ene begint met de andere op een woordgrens ("Unabomber" → "Unabomber: In His Own Words", de kortste
+     * minstens 4 tekens); of de ene bevat de andere (zoals de webspeler: vanaf 5 tekens, hooguit 6 tekens verschil).
+     * Een TMDB-id dat beide kanten hebben en verschilt, sluit uit. Alleen als het jaar overeenkomt (beide bekend, ±1) of
+     * als er precies één kandidaat overblijft; bij meer dan één zonder jaar-overeenkomst geen match. Staat het werk op de
+     * andere server als ander soort (film ↔ serie), dan telt dat alleen bij precies één kandidaat mét een jaar dat past.
      */
     fun bestLoose(w: Wanted, candidates: List<Candidate>, order: List<String>, exclude: Set<String> = emptySet()): Candidate? {
         val kind = if (w.kind == "episode") "series" else w.kind
@@ -152,22 +154,27 @@ object AllServersLogic {
             if (cn.isEmpty()) return false
             if (cn == wn) return true
             val (short, long) = if (cn.length <= wn.length) cn to wn else wn to cn
-            return short.length >= 4 && long.startsWith("$short ")
+            if (short.length >= 4 && long.startsWith("$short ")) return true
+            return short.length >= 5 && long.length - short.length <= 6 && long.contains(short)
         }
-        val hits = candidates.filter { c ->
-            c.kind == kind && c.sid.lowercase(Locale.ROOT) !in ex &&
-                !(w.tmdb != null && c.tmdb != null && w.tmdb != c.tmdb) &&
-                close(normTitle(c.title)) && yearOK(wy, c.year ?: yearIn(c.title))
+        fun pick(list: List<Candidate>): Candidate? {
+            val sameYear = list.filter { val y = it.year ?: yearIn(it.title); wy != null && y != null && kotlin.math.abs(wy - y) <= 1 }
+            val pool = when {
+                sameYear.isNotEmpty() -> sameYear
+                list.size == 1 -> list
+                else -> return null
+            }
+            return pool.sortedWith(compareBy<Candidate>({ rank[it.sid.lowercase(Locale.ROOT)] ?: Int.MAX_VALUE },
+                { if (w.tmdb != null && it.tmdb == w.tmdb) 0 else 1 })).firstOrNull()
         }
-        if (hits.isEmpty()) return null
-        val sameYear = hits.filter { val y = it.year ?: yearIn(it.title); wy != null && y != null && kotlin.math.abs(wy - y) <= 1 }
-        val pool = when {
-            sameYear.isNotEmpty() -> sameYear
-            hits.size == 1 -> hits
-            else -> return null
-        }
-        return pool.sortedWith(compareBy<Candidate>({ rank[it.sid.lowercase(Locale.ROOT)] ?: Int.MAX_VALUE },
-            { if (w.tmdb != null && it.tmdb == w.tmdb) 0 else 1 })).firstOrNull()
+        fun ok(c: Candidate) = c.sid.lowercase(Locale.ROOT) !in ex &&
+            !(w.tmdb != null && c.tmdb != null && w.tmdb != c.tmdb) && close(normTitle(c.title)) && yearOK(wy, c.year ?: yearIn(c.title))
+        candidates.filter { it.kind == kind && ok(it) }.let { hits -> if (hits.isNotEmpty()) return pick(hits) }
+        // ander soort (film ↔ serie): streng, precies één kandidaat en een jaar dat past
+        val other = candidates.filter { (it.kind == "movie" || it.kind == "series") && it.kind != kind && ok(it) }
+        if (other.size != 1 || wy == null) return null
+        val y = other[0].year ?: yearIn(other[0].title) ?: return null
+        return if (kotlin.math.abs(wy - y) <= 1) other[0] else null
     }
 
     /** Dezelfde tegel voor hetzelfde werk op twee servers: TMDB-id, anders genormaliseerde titel + jaar (zenders: naam). */

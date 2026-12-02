@@ -585,7 +585,7 @@ object AllServers {
             val lib = (withTimeoutOrNull(120_000) { filtered(p, allowNetwork, background) }) ?: continue
             val cands = withContext(Dispatchers.Default) { Ix(lib).candidates().map { it.copy(sid = p.id) }.toList() }
             for ((r, w) in mine) {
-                val hit = withContext(Dispatchers.Default) { X.best(w, cands, listOf(p.id)) ?: X.bestLoose(w, cands, listOf(p.id)) } ?: continue
+                val hit = withContext(Dispatchers.Default) { X.best(w, cands, listOf(p.id)) ?: (if (background) null else X.bestLoose(w, cands, listOf(p.id))) } ?: continue
                 var newKey = hit.key
                 if (w.kind == "episode") {
                     // aflevering: serie gevonden, dan seizoen + aflevering op die server
