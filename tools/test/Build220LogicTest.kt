@@ -59,7 +59,7 @@ fun main() {
         listOf(L.Candidate("s3", "31", "movie", "Upgrade", year = 2009)), listOf("s3")), null)
     eq("bestLoose: te kort om te raden", L.bestLoose(L.Wanted("movie", "Her", 2013),
         listOf(L.Candidate("s3", "32", "movie", "Her Smell", year = 2013)), listOf("s3")), null)
-    eq("bestLoose: soort moet kloppen", L.bestLoose(L.Wanted("series", "Unabomber", 2025), onlyLong, listOf("s3")), null)
+    eq("bestLoose: kanaal doet niet mee", L.bestLoose(L.Wanted("channel", "Unabomber", 2025), onlyLong, listOf("s3")), null)
     eq("bestLoose: oude server uitgesloten", L.bestLoose(w, onlyLong, listOf("s3"), exclude = setOf("S3")), null)
     eq("bestLoose: Dune vs Dune: Part Two met jaar", L.bestLoose(L.Wanted("movie", "NF - Dune", 2021),
         listOf(L.Candidate("s3", "13", "movie", "Dune: Part Two", year = 2024), L.Candidate("s3", "12", "movie", "Dune", year = 2021)), listOf("s3"))?.key, "s3|12")
