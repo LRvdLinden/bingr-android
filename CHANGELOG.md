@@ -19,17 +19,6 @@ _2 december 2026_
 
 - Verbeterd: de tv-gids (Live TV, Tv & gids) toont nu 3 zenders naast elkaar in plaats van 6, met een grotere voorbeeldafbeelding en groter lettertype, zodat titels en tijden op de tv goed leesbaar zijn.
 
-### Server
-
-**Verbeterd**
-
-- Verbeterd: de omzet uit de App Store in het beheer rekent buitenlandse verkopen nu om met de koers van de dag van de verkoop (ECB-dagkoersen), in plaats van met een vaste koers. Oude bedragen verschuiven daardoor niet meer als de koers verandert.
-- Verbeterd: aankopen en terugbetalingen via de App Store worden nu ook verwerkt als Apple een melding niet kon afleveren: de server haalt gemiste meldingen elke 6 uur alsnog op bij Apple (ook van testaankopen). Meldingen voor een andere app worden genegeerd.
-
-**Opgelost**
-
-- Opgelost: draait Apple een terugbetaling terug, dan krijg je je Lifetime of abonnement weer terug in plaats van dat het ingetrokken blijft.
-
 ## Versie 1.1.5 · Build 210
 _1 december 2026_
 
@@ -77,7 +66,6 @@ _30 november 2026_
 **Opgelost**
 
 - De Trakt-koppeling in je account blijft behouden als meerdere apparaten tegelijk verversen.
-- Accounts die een proef of abonnement hadden dat is afgelopen of niet is verlengd, krijgen de 48 uur zonder plan pas vanaf het einde daarvan, niet meer vanaf het aanmaken van het account. Een account dat nooit een plan had, telt zoals eerder vanaf het aanmaken.
 
 ## Versie 1.1.3 · Build 201
 _29 november 2026_
@@ -183,7 +171,6 @@ _28 november 2026_
 
 **Verbeterd**
 
-- Betalen: de app meldt anoniem of het betaalscherm is getoond en of een aankoop is gestart, gelukt, mislukt of afgebroken. Zo zien we sneller waar het betalen misgaat. Er gaan geen account- of betaalgegevens mee.
 - Schakelaars in de instellingen hebben weer de accentkleur (rood) in plaats van groen
 - Speler: op Android TV staat de tijdbalk nu boven de knoppenrij, dus de knoppen staan eronder; op de telefoon staat onder elk symbool in de knoppenrij nu ook de tekst
 - Nieuw pincodescherm: je ziet de ronde profielfoto bovenaan, de pincode vul je in vier losse vakjes in (het laatste cijfer is even zichtbaar) en er is een link Pincode vergeten? voor wie is ingelogd: met het wachtwoord van je Bingr-account verwijder je de pincode en kies je daarna zelf een nieuwe. Op de telefoon zijn de cijfertoetsen rustiger; op Android TV heeft de toets waar je op staat een duidelijke witte markering
@@ -192,18 +179,9 @@ _28 november 2026_
 
 ### Server
 
-**Nieuw**
-
-- Betaalstappen worden anoniem geteld: betaalscherm getoond, aankoop gestart, gelukt, mislukt of afgebroken, en herstellen. Alleen aantallen per dag en platform, zonder account, apparaat of IP-adres.
-
 **Verbeterd**
 
 - Pushmelding van een nieuwe versie: tikken brengt je meteen bij de update. Op Android start de download van de nieuwe versie, op iPhone, iPad en Mac opent de App Store-pagina van Bingr.
-
-**Opgelost**
-
-- Een testaankoop van Lifetime in de Apple-testomgeving (TestFlight) geeft geen blijvend Lifetime meer. Zo'n aankoop geeft nog eenmalig 3 dagen toegang; alleen aangewezen testaccounts houden volledige toegang. Echte aankopen veranderen niet.
-- Na het afsluiten van een abonnement zonder account vult de pagina bingr.online/upgrade/klaar het e-mailadres weer vooraf in.
 
 ## Versie 1.1.1 · Build 188
 _27 november 2026_
@@ -224,13 +202,7 @@ _27 november 2026_
 
 **Verbeterd**
 
-- Apple-abonnementen worden nu ook direct aan je Bingr-account gekoppeld via de melding van Apple zelf, zodat een aankoop nooit meer losstaat van je account
 - De server zoekt zelf de serie op bij TMDB om de tijden van intro, samenvatting en aftiteling te vinden
-
-**Opgelost**
-
-- Een Apple-abonnement (Premium maandelijks, halfjaarlijks of jaarlijks) werd bij het afsluiten soms niet herkend, waardoor Premium niet werd geactiveerd; dat is opgelost. Wie het probeerde, krijgt Premium na het openen van de app of met Herstel aankopen alsnog
-- Na een mislukte betaling met Stripe (na de proefperiode of bij een verlenging) liep de toegang tot Premium veel te lang door; die eindigt nu na de respijtperiode
 
 ## Versie 1.1.0 · Build 185
 _21 november 2026_
