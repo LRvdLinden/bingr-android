@@ -1,0 +1,69 @@
+package nl.lrvdlinden.bingr
+
+// Build 220: titels van een verwijderde server terugvinden op de andere servers (providerlabels weg, tweede poging).
+//   kotlinc app/src/main/java/nl/lrvdlinden/bingr/features/AllServersLogic.kt tools/test/Build220LogicTest.kt \
+//     -include-runtime -d /tmp/b220.jar && java -jar /tmp/b220.jar
+
+private var failures = 0
+private var checks = 0
+private fun eq(name: String, got: Any?, want: Any?) {
+    checks++
+    if (got != want) { failures++; println("FOUT $name kreeg <$got>, verwacht <$want>"); println("::error title=Build220LogicTest::$name") }
+}
+
+fun main() {
+    val L = AllServersLogic
+    // labels
+    eq("NF - titel", L.normTitle("NF - UNABOMBER"), "unabomber")
+    eq("NF – (en-streep)", L.normTitle("NF – Unabomber"), "unabomber")
+    eq("NF: titel", L.normTitle("NF: Unabomber"), "unabomber")
+    eq("AMZN - titel", L.normTitle("AMZN - The Boys"), "the boys")
+    eq("4K - titel", L.normTitle("4K - Dune"), "dune")
+    eq("UHD: titel", L.normTitle("UHD: Dune"), "dune")
+    eq("NL | titel blijft werken", L.normTitle("NL | Dune: Part Two (2024) 4K"), "dune part two")
+    // echte titels blijven heel
+    eq("24 - Hour blijft", L.normTitle("24 - Hour"), "24 hour")
+    eq("X-Men blijft", L.normTitle("X-Men"), "x men")
+    eq("Dune - Part Two blijft", L.normTitle("Dune - Part Two"), "dune part two")
+    eq("Se7en - blijft", L.normTitle("Alien - Romulus"), "alien romulus")
+    eq("label eet alles: terugval", L.normTitle("NF - HD"), "nf")
+
+    // matchen: exact (best)
+    val c = listOf(
+        L.Candidate("s2", "10", "movie", "UNABOMBER", year = 2025),
+        L.Candidate("s3", "11", "movie", "Unabomber: In His Own Words", year = 2025),
+        L.Candidate("s3", "12", "movie", "Dune", year = 2021),
+        L.Candidate("s3", "13", "movie", "Dune: Part Two", year = 2024),
+        L.Candidate("s3", "14", "movie", "Dune", year = 1984),
+    )
+    val w = L.Wanted("movie", "NF - UNABOMBER", 2025)
+    eq("exact via labelstrip", L.best(w, c, listOf("s2", "s3"))?.key, "s2|10")
+
+    // tweede poging
+    val onlyLong = listOf(L.Candidate("s3", "11", "movie", "Unabomber: In His Own Words", year = 2025))
+    eq("best vindt het niet", L.best(w, onlyLong, listOf("s3")), null)
+    eq("bestLoose: begint-met, jaar gelijk", L.bestLoose(w, onlyLong, listOf("s3"))?.key, "s3|11")
+    eq("bestLoose: jaar wijkt af", L.bestLoose(L.Wanted("movie", "NF - UNABOMBER", 2019), onlyLong, listOf("s3")), null)
+    eq("bestLoose: onbekend jaar, uniek", L.bestLoose(L.Wanted("movie", "NF - UNABOMBER", null), onlyLong, listOf("s3"))?.key, "s3|11")
+    val two = listOf(
+        L.Candidate("s3", "21", "movie", "Unabomber: In His Own Words"),
+        L.Candidate("s3", "22", "movie", "Unabomber Special"),
+    )
+    eq("bestLoose: dubbelzinnig zonder jaar = geen match", L.bestLoose(L.Wanted("movie", "NF - UNABOMBER", null), two, listOf("s3")), null)
+    eq("bestLoose: dubbelzinnig, jaar beslist", L.bestLoose(L.Wanted("movie", "Unabomber", 2020),
+        listOf(L.Candidate("s3", "21", "movie", "Unabomber: In His Own Words", year = 2020), L.Candidate("s3", "22", "movie", "Unabomber Special", year = 2010)),
+        listOf("s3"))?.key, "s3|21")
+    eq("bestLoose: TMDB verschilt = uit", L.bestLoose(L.Wanted("movie", "Unabomber", 2025, tmdb = 1),
+        listOf(L.Candidate("s3", "30", "movie", "Unabomber: In His Own Words", year = 2025, tmdb = 2)), listOf("s3")), null)
+    eq("bestLoose: korte titel zonder woordgrens = uit", L.bestLoose(L.Wanted("movie", "Up", 2009),
+        listOf(L.Candidate("s3", "31", "movie", "Upgrade", year = 2009)), listOf("s3")), null)
+    eq("bestLoose: te kort om te raden", L.bestLoose(L.Wanted("movie", "Her", 2013),
+        listOf(L.Candidate("s3", "32", "movie", "Her Smell", year = 2013)), listOf("s3")), null)
+    eq("bestLoose: soort moet kloppen", L.bestLoose(L.Wanted("series", "Unabomber", 2025), onlyLong, listOf("s3")), null)
+    eq("bestLoose: oude server uitgesloten", L.bestLoose(w, onlyLong, listOf("s3"), exclude = setOf("S3")), null)
+    eq("bestLoose: Dune vs Dune: Part Two met jaar", L.bestLoose(L.Wanted("movie", "NF - Dune", 2021),
+        listOf(L.Candidate("s3", "13", "movie", "Dune: Part Two", year = 2024), L.Candidate("s3", "12", "movie", "Dune", year = 2021)), listOf("s3"))?.key, "s3|12")
+
+    println("Build 220: $checks controles, $failures fout")
+    if (failures > 0) System.exit(1)
+}

@@ -33,7 +33,10 @@ object AllServersLogic {
 
     // MARK: normaliseren
 
-    private val langPrefix = Regex("^\\s*(?:[a-z]{2,3}\\s*[:|]\\s*|[\\[(|]\\s*[a-z]{2,3}\\s*[\\])|]\\s*|[a-z]{2}\\s+-\\s+)")
+    // build 220: ook providerlabels met een streepje ("NF - ", "NF – ", "AMZN - ", "4K - ") en vier-letterlabels met een dubbele punt
+    // ("AMZN: ", "HMAX: ", "UHD: "); alleen bekende labels bij 3+ tekens, zodat "Dune - Part Two", "X-Men" en "24 - ..." heel blijven
+    private const val LABELS = "nfx|dnp|dsnp|amzn|atvp|hmax|hbo|pcok|pmtp|nlz|vod|4k|uhd|fhd|hd|nf|nl|be|en|de|fr|es|it"
+    private val langPrefix = Regex("^\\s*(?:[a-z]{2,3}\\s*[:|]\\s*|[\\[(|]\\s*[a-z]{2,3}\\s*[\\])|]\\s*|[a-z]{2}\\s+[-\u2013\u2014]\\s+|(?:$LABELS)\\s+[-\u2013\u2014]\\s+|(?:$LABELS)\\s*[:|]\\s*)")
     private val yearParen = Regex("[(\\[]\\s*((?:19|20)\\d{2})\\s*[)\\]]")
     private val trailingYear = Regex("\\s((?:19|20)\\d{2})\\s*$")
     private val tags = Regex("[(\\[][^)\\]]{0,12}[)\\]]")
@@ -58,8 +61,14 @@ object AllServersLogic {
      * kwaliteit (4K, HD, HEVC, MULTI, NL SUBS), leestekens en hoofdletters. "NL | Dune: Part Two (2024) 4K" → "dune part two".
      */
     fun normTitle(raw: String): String {
+        val withLabels = normTitle(raw, stripLabels = true)
+        // een label dat de hele titel opeet (bijv. "NF - HD") telt niet als label
+        return if (withLabels.isNotEmpty()) withLabels else normTitle(raw, stripLabels = false)
+    }
+
+    private fun normTitle(raw: String, stripLabels: Boolean): String {
         var s = fold(raw).trim()
-        repeat(2) { s = langPrefix.replace(s, "") }
+        if (stripLabels) repeat(2) { s = langPrefix.replace(s, "") }
         s = episodeMark.replace(s, " ")
         s = yearParen.replace(s, " ")
         s = tags.replace(s, " ")
@@ -123,6 +132,42 @@ object AllServersLogic {
                 { if (w.tmdb != null && it.tmdb == w.tmdb) 0 else 1 },
                 { val y = it.year ?: yearIn(it.title); if (wy != null && y == wy) 0 else 1 }))
             .firstOrNull()
+    }
+
+    /**
+     * Build 220: tweede poging als [best] niets vindt (de titel heet op de andere server net anders, bijv. "NF - UNABOMBER"
+     * → "Unabomber: ..."). Op de opgeschoonde titel: gelijk, of de ene begint met de andere op een woordgrens (de kortste
+     * minstens 4 tekens). Een TMDB-id dat beide kanten hebben en verschilt, sluit uit. Alleen als het jaar overeenkomt (beide
+     * bekend, ±1) of als er precies één kandidaat overblijft; bij meer dan één zonder jaar-overeenkomst geen match.
+     */
+    fun bestLoose(w: Wanted, candidates: List<Candidate>, order: List<String>, exclude: Set<String> = emptySet()): Candidate? {
+        val kind = if (w.kind == "episode") "series" else w.kind
+        if (kind == "channel") return null
+        val wn = normTitle(w.title)
+        if (wn.length < 4) return null
+        val ex = exclude.map { it.lowercase(Locale.ROOT) }.toSet()
+        val rank = order.mapIndexed { i, s -> s.lowercase(Locale.ROOT) to i }.toMap()
+        val wy = w.year ?: yearIn(w.title)
+        fun close(cn: String): Boolean {
+            if (cn.isEmpty()) return false
+            if (cn == wn) return true
+            val (short, long) = if (cn.length <= wn.length) cn to wn else wn to cn
+            return short.length >= 4 && long.startsWith("$short ")
+        }
+        val hits = candidates.filter { c ->
+            c.kind == kind && c.sid.lowercase(Locale.ROOT) !in ex &&
+                !(w.tmdb != null && c.tmdb != null && w.tmdb != c.tmdb) &&
+                close(normTitle(c.title)) && yearOK(wy, c.year ?: yearIn(c.title))
+        }
+        if (hits.isEmpty()) return null
+        val sameYear = hits.filter { val y = it.year ?: yearIn(it.title); wy != null && y != null && kotlin.math.abs(wy - y) <= 1 }
+        val pool = when {
+            sameYear.isNotEmpty() -> sameYear
+            hits.size == 1 -> hits
+            else -> return null
+        }
+        return pool.sortedWith(compareBy<Candidate>({ rank[it.sid.lowercase(Locale.ROOT)] ?: Int.MAX_VALUE },
+            { if (w.tmdb != null && it.tmdb == w.tmdb) 0 else 1 })).firstOrNull()
     }
 
     /** Dezelfde tegel voor hetzelfde werk op twee servers: TMDB-id, anders genormaliseerde titel + jaar (zenders: naam). */
