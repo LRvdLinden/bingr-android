@@ -2,10 +2,12 @@ package nl.lrvdlinden.bingr
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -46,6 +48,9 @@ data class AgeRating(
 object AgeRatings {
     /** Verhoogt als er nieuwe classificaties binnen zijn (de bibliotheek wordt dan opnieuw gefilterd). */
     var version by mutableIntStateOf(0); private set
+
+    /** Build 218: waar zolang de TMDB-aanvulling (warm) bezig is; het genre-menu toont dan "Bezig met aanvullen…". */
+    var warming by mutableStateOf(false); private set
 
     private val cache = ConcurrentHashMap<String, AgeRating>()
     private val serializer = MapSerializer(String.serializer(), AgeRating.serializer())
@@ -149,6 +154,8 @@ object AgeRatings {
             list.sortedWith(compareByDescending<Todo> { it.kids }.thenByDescending { it.rating }).take(MAX_PER_RUN)
         }
         if (jobs.isEmpty()) return
+        withContext(Dispatchers.Main) { warming = true }
+        try {
         var sinceBump = 0
         var lastBump = android.os.SystemClock.uptimeMillis()
         val kidsCount = jobs.count { it.kids }
@@ -170,6 +177,9 @@ object AgeRatings {
             delay(60)
         }
         if (sinceBump > 0) withContext(Dispatchers.Main) { version++ }
+        } finally {
+            withContext(NonCancellable + Dispatchers.Main) { warming = false }
+        }
     }
 
     private fun scheduleSave() {

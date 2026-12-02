@@ -57,6 +57,7 @@ fun GenreFilterMenu(
     onToggle: (String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
+    filling: Boolean = false,
 ) {
     DropdownMenu(
         expanded = open,
@@ -64,6 +65,7 @@ fun GenreFilterMenu(
         modifier = Modifier.background(Theme.elevated).heightIn(max = 460.dp)
     ) {
         val fr = remember { FocusRequester() }
+        val note = Build217Logic.note(options.isNotEmpty(), filling)
         if (selected.isNotEmpty()) {
             DropdownMenuItem(
                 text = { Text(L("Clear filter"), color = Theme.red, fontSize = tsp(15), fontWeight = FontWeight.SemiBold) },
@@ -84,6 +86,15 @@ fun GenreFilterMenu(
                 trailingIcon = { if (isSel) Icon(Icons.Default.Check, null, tint = Theme.red, modifier = Modifier.size(tvs(20))) },
                 onClick = { onToggle(slug) },
                 modifier = if (i == 0 && selected.isEmpty()) Modifier.focusRequester(fr) else Modifier
+            )
+        }
+        // build 218: de genres die er al zijn staan er meteen; "Bezig met aanvullen…" is alleen een kleine regel onderaan
+        // (of de enige regel zolang er nog geen genre bekend is) en verdwijnt zodra de aanvulling klaar is
+        if (note != Build217Logic.Note.NONE) {
+            DropdownMenuItem(
+                text = { Text(L("Filling in…"), color = Theme.secondary, fontSize = tsp(if (note == Build217Logic.Note.SMALL) 12 else 14)) },
+                onClick = {},
+                enabled = false,
             )
         }
         LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }

@@ -109,4 +109,17 @@ object Build217Logic {
 
     /** Tekst op de knop: "Genre" of "Genre · 2". */
     fun badge(selected: Set<String>): Int = selected.size
+
+    /** Build 218: wat het genre-menu laat zien terwijl TMDB nog aanvult. */
+    enum class Note { NONE, SMALL, ONLY }
+
+    /** De knop "Genre" staat er zodra er genres bekend zijn, of (zonder genres) zolang er wordt aangevuld. */
+    fun showButton(hasOptions: Boolean, filling: Boolean): Boolean = hasOptions || filling
+
+    /**
+     * Regel "Bezig met aanvullen…" in het menu: niets als het aanvullen klaar is, een kleine regel onderaan onder de
+     * genres die er al zijn, en alleen die regel als er nog geen enkel genre bekend is.
+     */
+    fun note(hasOptions: Boolean, filling: Boolean): Note =
+        if (!filling) Note.NONE else if (hasOptions) Note.SMALL else Note.ONLY
 }

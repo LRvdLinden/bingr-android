@@ -655,14 +655,15 @@ fun CategoryPageScreen(ref: CategoryRef, initial: Filter, onClose: () -> Unit) {
                             }
                         }
                         // build 217: genrefilter naast het sorteren
-                        if (genreOptions.isNotEmpty()) item(key = "genre217") {
+                        if (Build217Logic.showButton(genreOptions.isNotEmpty(), AgeRatings.warming)) item(key = "genre217") {
                             Box {
                                 Pill(L("Genre") + (if (genreSel.isNotEmpty()) " · ${Build217Logic.badge(genreSel)}" else ""), genreSel.isNotEmpty(), null) { genreMenu = true }
                                 GenreFilterMenu(
                                     genreMenu, genreOptions, genreSel,
                                     onToggle = { g -> genreSel = if (g in genreSel) genreSel - g else genreSel + g },
                                     onClear = { genreSel = emptySet(); genreMenu = false },
-                                    onDismiss = { genreMenu = false }
+                                    onDismiss = { genreMenu = false },
+                                    filling = AgeRatings.warming
                                 )
                             }
                         }

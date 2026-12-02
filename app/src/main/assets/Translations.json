@@ -1424,6 +1424,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "امسح رمز QR بكاميرا هاتفك لاختيار خطة على bingr.online.",
   "Genre": "النوع",
   "Clear filter": "مسح التصفية",
+  "Filling in…": "جارٍ الإكمال…",
   "No titles match this genre filter.": "لا توجد عناوين تطابق هذا الفلتر."
  },
  "de": {
@@ -2851,6 +2852,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scanne den QR-Code mit der Kamera deines Telefons, um auf bingr.online einen Plan zu wählen.",
   "Genre": "Genre",
   "Clear filter": "Filter löschen",
+  "Filling in…": "Wird ergänzt…",
   "No titles match this genre filter.": "Keine Titel passen zu diesem Genrefilter."
  },
  "es": {
@@ -4278,6 +4280,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Escanea el código QR con la cámara del teléfono para elegir un plan en bingr.online.",
   "Genre": "Género",
   "Clear filter": "Quitar filtro",
+  "Filling in…": "Completando…",
   "No titles match this genre filter.": "Ningún título coincide con este filtro de género."
  },
  "fr": {
@@ -5705,6 +5708,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scannez le code QR avec l'appareil photo de votre téléphone pour choisir un forfait sur bingr.online.",
   "Genre": "Genre",
   "Clear filter": "Effacer le filtre",
+  "Filling in…": "Complétion en cours…",
   "No titles match this genre filter.": "Aucun titre ne correspond à ce filtre de genre."
  },
  "it": {
@@ -7132,6 +7136,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Inquadra il codice QR con la fotocamera del telefono per scegliere un piano su bingr.online.",
   "Genre": "Genere",
   "Clear filter": "Cancella filtro",
+  "Filling in…": "Completamento in corso…",
   "No titles match this genre filter.": "Nessun titolo corrisponde a questo filtro di genere."
  },
  "nl": {
@@ -8560,6 +8565,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scan de QR-code met de camera van je telefoon om op bingr.online een plan te kiezen.",
   "Genre": "Genre",
   "Clear filter": "Wis filter",
+  "Filling in…": "Bezig met aanvullen…",
   "No titles match this genre filter.": "Geen titels met deze genrecombinatie."
  },
  "pl": {
@@ -9987,6 +9993,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Zeskanuj kod QR aparatem telefonu, aby wybrać plan na bingr.online.",
   "Genre": "Gatunek",
   "Clear filter": "Wyczyść filtr",
+  "Filling in…": "Uzupełnianie…",
   "No titles match this genre filter.": "Brak tytułów pasujących do tego filtra gatunku."
  },
  "pt": {
@@ -11414,6 +11421,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Leia o código QR com a câmara do telemóvel para escolher um plano em bingr.online.",
   "Genre": "Gênero",
   "Clear filter": "Limpar filtro",
+  "Filling in…": "A completar…",
   "No titles match this genre filter.": "Nenhum título corresponde a este filtro de género."
  },
  "tr": {
@@ -12841,6 +12849,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "bingr.online'da plan seçmek için telefonunun kamerasıyla QR kodunu tara.",
   "Genre": "Tür",
   "Clear filter": "Filtreyi temizle",
+  "Filling in…": "Tamamlanıyor…",
   "No titles match this genre filter.": "Bu tür filtresine uyan başlık yok."
  },
  "zh-Hans": {
@@ -14268,6 +14277,7 @@
   "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "用手机相机扫描二维码，在 bingr.online 上选择方案。",
   "Genre": "类型",
   "Clear filter": "清除筛选",
+  "Filling in…": "正在补充…",
   "No titles match this genre filter.": "没有符合此类型筛选的标题。"
  }
 }

@@ -51,6 +51,25 @@ fun main() {
     eq("prune volledig haalt weg", B.prune(setOf("horror", "comedy"), c, true), setOf("comedy"))
     eq("badge", B.badge(setOf("a", "b")), 2)
 
-    println("Build 217: $checks controles, $failures fout")
+    // build 218: de genres die er al zijn staan meteen in het menu; "Bezig met aanvullen…" is alleen een regel erbij
+    eq("knop: genres bekend, niet aan het aanvullen", B.showButton(true, false), true)
+    eq("knop: genres bekend, aanvulling bezig", B.showButton(true, true), true)
+    eq("knop: nog geen genres maar aanvulling bezig", B.showButton(false, true), true)
+    eq("knop: geen genres en niets te doen", B.showButton(false, false), false)
+    eq("regel: klaar = geen regel", B.note(true, false), B.Note.NONE)
+    eq("regel: klaar zonder genres = geen regel", B.note(false, false), B.Note.NONE)
+    eq("regel: genres bekend en bezig = kleine regel onderaan", B.note(true, true), B.Note.SMALL)
+    eq("regel: nog geen genre bekend en bezig = alleen de regel", B.note(false, true), B.Note.ONLY)
+    // halverwege het aanvullen: alleen een deel van de titels heeft genres; die staan er al in en de rest volgt
+    val partial = listOf(setOf("comedy"), setOf("comedy", "action"), emptySet<String>(), emptySet<String>())
+    val pc = B.counts(partial)
+    eq("halverwege: bekende genres direct in het menu", B.options(pc, emptySet()), listOf("action" to 1, "comedy" to 2))
+    val full = partial.take(2) + listOf(setOf("drama"), setOf("action", "drama"))
+    val fc = B.counts(full)
+    eq("daarna: aantallen groeien en er komt een genre bij", B.options(fc, emptySet()), listOf("action" to 2, "comedy" to 2, "drama" to 2))
+    eq("gekozen genre blijft staan terwijl de aanvulling doorloopt", B.options(pc, setOf("comedy")).map { it.first }, listOf("action", "comedy"))
+    eq("filter werkt op wat al bekend is", B.filter(partial, setOf("comedy")), listOf(0, 1))
+
+    println("Build 217/218: $checks controles, $failures fout")
     if (failures > 0) System.exit(1)
 }
