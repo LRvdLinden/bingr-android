@@ -140,7 +140,7 @@ object AllServersLogic {
      * minstens 4 tekens); of de ene bevat de andere (zoals de webspeler: vanaf 5 tekens, hooguit 6 tekens verschil).
      * Een TMDB-id dat beide kanten hebben en verschilt, sluit uit. Alleen als het jaar overeenkomt (beide bekend, ±1) of
      * als er precies één kandidaat overblijft; bij meer dan één zonder jaar-overeenkomst geen match. Staat het werk op de
-     * andere server als ander soort (film ↔ serie), dan telt dat alleen bij precies één kandidaat mét een jaar dat past.
+     * andere server als ander soort (film of serie), dan telt dat alleen bij precies één kandidaat mét een jaar dat past.
      */
     fun bestLoose(w: Wanted, candidates: List<Candidate>, order: List<String>, exclude: Set<String> = emptySet()): Candidate? {
         val kind = if (w.kind == "episode") "series" else w.kind
@@ -170,7 +170,7 @@ object AllServersLogic {
         fun ok(c: Candidate) = c.sid.lowercase(Locale.ROOT) !in ex &&
             !(w.tmdb != null && c.tmdb != null && w.tmdb != c.tmdb) && close(normTitle(c.title)) && yearOK(wy, c.year ?: yearIn(c.title))
         candidates.filter { it.kind == kind && ok(it) }.let { hits -> if (hits.isNotEmpty()) return pick(hits) }
-        // ander soort (film ↔ serie): streng, precies één kandidaat en een jaar dat past
+        // ander soort (film of serie): streng, precies één kandidaat en een jaar dat past
         val other = candidates.filter { (it.kind == "movie" || it.kind == "series") && it.kind != kind && ok(it) }
         if (other.size != 1 || wy == null) return null
         val y = other[0].year ?: yearIn(other[0].title) ?: return null
