@@ -1421,7 +1421,10 @@
   "Retry search": "أعد البحث",
   "Choose a plan": "اختر خطة",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "اختر خطة ثم أنشئ حساب Bingr الخاص بك. لديك حساب بالفعل؟ سجّل الدخول.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "امسح رمز QR بكاميرا هاتفك لاختيار خطة على bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "امسح رمز QR بكاميرا هاتفك لاختيار خطة على bingr.online.",
+  "Genre": "النوع",
+  "Clear filter": "مسح التصفية",
+  "No titles match this genre filter.": "لا توجد عناوين تطابق هذا الفلتر."
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2845,7 +2848,10 @@
   "Retry search": "Erneut suchen",
   "Choose a plan": "Plan wählen",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Wähle einen Plan und erstelle danach dein Bingr-Konto. Du hast schon ein Konto? Melde dich an.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scanne den QR-Code mit der Kamera deines Telefons, um auf bingr.online einen Plan zu wählen."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scanne den QR-Code mit der Kamera deines Telefons, um auf bingr.online einen Plan zu wählen.",
+  "Genre": "Genre",
+  "Clear filter": "Filter löschen",
+  "No titles match this genre filter.": "Keine Titel passen zu diesem Genrefilter."
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4269,7 +4275,10 @@
   "Retry search": "Repetir búsqueda",
   "Choose a plan": "Elegir un plan",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Elige un plan y después crea tu cuenta de Bingr. ¿Ya tienes una cuenta? Inicia sesión.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Escanea el código QR con la cámara del teléfono para elegir un plan en bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Escanea el código QR con la cámara del teléfono para elegir un plan en bingr.online.",
+  "Genre": "Género",
+  "Clear filter": "Quitar filtro",
+  "No titles match this genre filter.": "Ningún título coincide con este filtro de género."
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5693,7 +5702,10 @@
   "Retry search": "Réessayer la recherche",
   "Choose a plan": "Choisir un forfait",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Choisissez un forfait, puis créez votre compte Bingr. Vous avez déjà un compte ? Connectez-vous.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scannez le code QR avec l'appareil photo de votre téléphone pour choisir un forfait sur bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scannez le code QR avec l'appareil photo de votre téléphone pour choisir un forfait sur bingr.online.",
+  "Genre": "Genre",
+  "Clear filter": "Effacer le filtre",
+  "No titles match this genre filter.": "Aucun titre ne correspond à ce filtre de genre."
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7117,7 +7129,10 @@
   "Retry search": "Riprova la ricerca",
   "Choose a plan": "Scegli un piano",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Scegli un piano, poi crea il tuo account Bingr. Hai già un account? Accedi.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Inquadra il codice QR con la fotocamera del telefono per scegliere un piano su bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Inquadra il codice QR con la fotocamera del telefono per scegliere un piano su bingr.online.",
+  "Genre": "Genere",
+  "Clear filter": "Cancella filtro",
+  "No titles match this genre filter.": "Nessun titolo corrisponde a questo filtro di genere."
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8542,7 +8557,10 @@
   "Retry search": "Opnieuw proberen",
   "Choose a plan": "Kies een plan",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Kies een plan en maak daarna je Bingr-account. Heb je al een account? Log in.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scan de QR-code met de camera van je telefoon om op bingr.online een plan te kiezen."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Scan de QR-code met de camera van je telefoon om op bingr.online een plan te kiezen.",
+  "Genre": "Genre",
+  "Clear filter": "Wis filter",
+  "No titles match this genre filter.": "Geen titels met deze genrecombinatie."
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9966,7 +9984,10 @@
   "Retry search": "Szukaj ponownie",
   "Choose a plan": "Wybierz plan",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Wybierz plan, a potem utwórz swoje konto Bingr. Masz już konto? Zaloguj się.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Zeskanuj kod QR aparatem telefonu, aby wybrać plan na bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Zeskanuj kod QR aparatem telefonu, aby wybrać plan na bingr.online.",
+  "Genre": "Gatunek",
+  "Clear filter": "Wyczyść filtr",
+  "No titles match this genre filter.": "Brak tytułów pasujących do tego filtra gatunku."
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11390,7 +11411,10 @@
   "Retry search": "Repetir a pesquisa",
   "Choose a plan": "Escolher um plano",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Escolha um plano e depois crie a sua conta Bingr. Já tem uma conta? Inicie sessão.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Leia o código QR com a câmara do telemóvel para escolher um plano em bingr.online."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "Leia o código QR com a câmara do telemóvel para escolher um plano em bingr.online.",
+  "Genre": "Gênero",
+  "Clear filter": "Limpar filtro",
+  "No titles match this genre filter.": "Nenhum título corresponde a este filtro de género."
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12814,7 +12838,10 @@
   "Retry search": "Aramayı tekrarla",
   "Choose a plan": "Plan seç",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "Bir plan seç, ardından Bingr hesabını oluştur. Zaten hesabın var mı? Giriş yap.",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "bingr.online'da plan seçmek için telefonunun kamerasıyla QR kodunu tara."
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "bingr.online'da plan seçmek için telefonunun kamerasıyla QR kodunu tara.",
+  "Genre": "Tür",
+  "Clear filter": "Filtreyi temizle",
+  "No titles match this genre filter.": "Bu tür filtresine uyan başlık yok."
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14238,6 +14265,9 @@
   "Retry search": "重新搜索",
   "Choose a plan": "选择方案",
   "Choose a plan, then create your Bingr account. Already have an account? Sign in.": "选择一个方案，然后创建你的 Bingr 账户。已有账户？请登录。",
-  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "用手机相机扫描二维码，在 bingr.online 上选择方案。"
+  "Scan the QR code with your phone's camera to choose a plan on bingr.online.": "用手机相机扫描二维码，在 bingr.online 上选择方案。",
+  "Genre": "类型",
+  "Clear filter": "清除筛选",
+  "No titles match this genre filter.": "没有符合此类型筛选的标题。"
  }
 }
