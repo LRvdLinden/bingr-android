@@ -7,11 +7,11 @@ Per versie (met het nieuwste buildnummer van die versie), ingedeeld per apparaat
 ## Versie 1.1.7 · Build 220
 _2 december 2026_
 
-### Android en Android TV
+### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
 
 **Opgelost**
 
-- Opgelost: een titel in Mijn lijst, favorieten of Verder kijken van een server die je hebt verwijderd, wordt nu ook gevonden op je andere servers als hij daar net anders heet (bijvoorbeeld zonder het label ‘NF - ’ of met een ondertitel).
+- Opgelost: een titel in Mijn lijst, favorieten of Verder kijken waarvan de server is verwijderd, wordt nu ook op je andere servers teruggevonden als hij daar een paar tekens anders heet, een label voor de titel heeft (bijvoorbeeld ‘NF - ’) of als serie in plaats van film staat.
 
 ## Versie 1.1.6 · Build 219
 _2 december 2026_
@@ -66,6 +66,10 @@ _30 november 2026_
 
 ### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
 
+**Nieuw**
+
+- Nieuw: beoordelingen op de detailschermen: de Trakt-score met aantal stemmen en een klein staafdiagram, plus IMDb, TMDB, Rotten Tomatoes en Metascore (als ze bekend zijn), ook voor seizoenen en afleveringen. Je hebt er geen Trakt-account voor nodig.
+
 **Verbeterd**
 
 - Trakt: koppelen en inloggen gaan nu via auth.trakt.tv, zoals Trakt het voorschrijft. Is die server even niet bereikbaar, dan valt Bingr terug op de oude weg.
@@ -75,12 +79,6 @@ _30 november 2026_
 
 - Trakt: een oude koppeling die Trakt niet meer accepteert (sessie niet gevonden, van vóór de nieuwe Trakt-aanmelding) geeft nu meteen de melding 'Opnieuw koppelen met Trakt' in plaats van eindeloos opnieuw te proberen.
 - Trakt: stoppen met kijken in de eerste seconden van een film of aflevering geeft geen foutmelding meer in de diagnose.
-
-### Android, Android TV en Website
-
-**Nieuw**
-
-- Nieuw: beoordelingen op de detailschermen: de Trakt-score met aantal stemmen en een klein staafdiagram, plus IMDb, TMDB, Rotten Tomatoes en Metascore (als ze bekend zijn), ook voor seizoenen en afleveringen. Je hebt er geen Trakt-account voor nodig.
 
 ### Server
 
@@ -100,6 +98,7 @@ _29 november 2026_
 
 **Verbeterd**
 
+- Bekeken geldt over al je servers: dezelfde film of serie op een andere server telt ook als bekeken (en het aantal bekeken afleveringen klopt), ook als die titel daar geen jaar of een ander jaar heeft.
 - Live TV-gids opgeruimd: één menuknop met Alle zenders (kies een andere categorie), Radio, Multiview en Lijstweergave, een aparte zoekknop, alleen de gekozen dag als pil en alleen de dagen waarvan terugkijk-historie is. Programmategels tonen een afbeelding van het programma waar de gids die meegeeft.
 - Nergens meer emoji's: pictogrammen in de app zijn nu echte iconen.
 - Verder kijken: de tegel Nieuwe aflevering werkt nu voor alle series in je lijst op al je servers, ook als je een eerdere aflevering hebt overgeslagen, en wordt elke 2 uur ververst.
@@ -107,6 +106,12 @@ _29 november 2026_
 **Opgelost**
 
 - Terugkijken uit de gids: je kunt nu spoelen (balk slepen, 10 seconden terug of vooruit, naar een tijdstip), ook bij zenders waarvan de server geen duur meegeeft
+
+### iOS, iPadOS, macOS, Android en Website
+
+**Verbeterd**
+
+- Op een smal scherm toont de knop Afspelen de eerstvolgende aflevering ("Afspelen S2:E5") en opent de seizoenkeuze als onderste blad.
 
 ### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
 
@@ -120,12 +125,6 @@ _29 november 2026_
 
 - Live TV-gids, weergave Nu: heeft de gids zelf geen afbeelding bij een programma, dan toont Bingr een passende afbeelding van de serie of film (nooit bij nieuws, weer en sport). Het Nu-programma wordt elke minuut bijgewerkt.
 
-### Android en Website
-
-**Verbeterd**
-
-- Op een smal scherm toont de knop Afspelen de eerstvolgende aflevering ("Afspelen S2:E5") en opent de seizoenkeuze als onderste blad.
-
 ### Android en Android TV
 
 **Opgelost**
@@ -137,7 +136,6 @@ _29 november 2026_
 
 **Verbeterd**
 
-- Bekeken geldt over al je servers: dezelfde film of serie op een andere server telt ook als bekeken (en het aantal bekeken afleveringen klopt), ook als die titel daar geen jaar of een ander jaar heeft.
 - Serie-detailpagina opgeruimd: één voortgang naast de seizoenknop ("4 van 6 bekeken") met één dunne balk in plaats van twee, het percentage van de hele serie als kleine grijze regel, en een seizoenkeuze met per seizoen de status (Alles bekeken, N van M bekeken, Nog niet gekeken).
 
 **Opgelost**
@@ -171,6 +169,12 @@ _29 november 2026_
 ## Versie 1.1.2 · Build 193
 _28 november 2026_
 
+### iOS, iPadOS, macOS, Android en Android TV
+
+**Verbeterd**
+
+- Schakelaars die aan staan zijn nu groen in plaats van rood. Rood blijft voor afspelen en waarschuwingen
+
 ### iOS, iPadOS, tvOS, macOS, Android en Android TV
 
 **Nieuw**
@@ -196,7 +200,6 @@ _28 november 2026_
 - Speler: op Android TV staat de tijdbalk nu boven de knoppenrij, dus de knoppen staan eronder; op de telefoon staat onder elk symbool in de knoppenrij nu ook de tekst
 - Nieuw pincodescherm: je ziet de ronde profielfoto bovenaan, de pincode vul je in vier losse vakjes in (het laatste cijfer is even zichtbaar) en er is een link Pincode vergeten? voor wie is ingelogd: met het wachtwoord van je Bingr-account verwijder je de pincode en kies je daarna zelf een nieuwe. Op de telefoon zijn de cijfertoetsen rustiger; op Android TV heeft de toets waar je op staat een duidelijke witte markering
 - Audio en ondertitels in de speler: sporen met dezelfde naam krijgen een nummer, zodat je ze uit elkaar houdt
-- Schakelaars die aan staan zijn nu groen in plaats van rood. Rood blijft voor afspelen en waarschuwingen
 
 ### Server
 
@@ -313,6 +316,8 @@ _20 november 2026_
 
 **Nieuw**
 
+- Zenders, films, series en de tv-gids verversen vanzelf, met een eigen termijn per apparaat
+- Duim omhoog of omlaag en een betere rij Voor jou
 - In Diagnose zie je per server hoeveel zenders terugkijken hebben en tot hoeveel dagen
 - Sport: club- en competitielogo's en vlaggen van landenteams bij de wedstrijden en in Mijn teams en competities
 - Automatisch de volgende aflevering afspelen kun je per profiel aan- of uitzetten
@@ -324,6 +329,7 @@ _20 november 2026_
 
 **Verbeterd**
 
+- Start een stream niet, dan probeert Bingr vanzelf de andere speler en onthoudt welke werkt
 - De tv-gids gaat terug tot de terugkijktermijn van je server en tot 7 dagen vooruit
 - Moment bewaren is weer weggehaald
 - Lichtere posters en kleine animaties
@@ -345,16 +351,13 @@ _20 november 2026_
 
 **Nieuw**
 
-- Zenders, films, series en de tv-gids verversen vanzelf, met een eigen termijn
 - Live scores, standen en teamkleuren in Sport
 - Meer beoordelingen op de detailpagina, en intro en samenvatting overslaan met tijden van IntroDB
-- Duim omhoog of omlaag en een rij Voor jou
 - Sorteren per categorie, en titels die je aanbieder verwijderde worden opgeruimd
 - WebDAV als bron
 
 **Verbeterd**
 
-- Start een stream niet, dan probeert Bingr vanzelf een andere speler en onthoudt die
 - Zaplijst met categorieën en zoeken
 - Snellere netwerklaag voor afspelen en posters, met terugval op apparaten zonder Google Play services zoals Fire TV
 - Servergegevens zoals inloggegevens en afspeellijstlinks worden versleuteld op het apparaat bewaard, zonder opnieuw in te loggen
