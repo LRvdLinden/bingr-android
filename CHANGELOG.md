@@ -4,7 +4,7 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per versie (met het nieuwste buildnummer van die versie), ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
-## Versie 1.1.6 · Build 218
+## Versie 1.1.6 · Build 219
 _2 december 2026_
 
 ### iOS, iPadOS, tvOS, macOS, Android, Android TV en Server
@@ -24,6 +24,12 @@ _2 december 2026_
 **Nieuw**
 
 - Nieuw: in categorie- en serverlijsten (films en series) kun je nu filteren op genre, naast Sorteren. Je kiest meerdere genres tegelijk (bijvoorbeeld Komedie en Actie), het menu toont alleen genres die in die lijst voorkomen met het aantal titels, en je wist het filter met één tik. Werkt met touch en met de afstandsbediening.
+
+### Server
+
+**Nieuw**
+
+- Nieuw: bij een nieuwe versie krijgen gebruikers met een oudere build automatisch een pushmelding met een link naar de update. Voor Apple pas als de nieuwe versie van iPhone, iPad en Apple TV in de App Store staat; voor Android zodra de nieuwe versie klaar staat om te downloaden.
 
 ## Versie 1.1.5 · Build 210
 _1 december 2026_
