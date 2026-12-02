@@ -622,9 +622,9 @@ fun GuideTV(
         val seen = HashMap<String, Int>()
         channels.map { c -> val n = seen.merge(c.id, 1, Int::plus)!!; if (n == 1) c.id else "${c.id}#$n" }
     }
-    // ±6 kolommen in beeld (1920 breed: ±270 pt per kolom), de rest horizontaal scrollen
+    // build 212: 3 kolommen in beeld (zoals NLZIET; was ±6), de rest horizontaal scrollen; tekst en logo's schalen mee
     val screenW = LocalConfiguration.current.screenWidthDp
-    val colW = ((screenW - 2 * 36 - 5 * 12) / 6.3f).coerceIn(118f, 220f).dp
+    val colW = ((screenW - 2 * 36 - 2 * 12) / 3f).coerceIn(240f, 480f).dp
 
     Column(Modifier.fillMaxSize().background(Color.Black).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // build 197: ronde menuknop en ronde zoekknop, dan de dagenrij (gelijk aan Apple TV)
@@ -684,6 +684,7 @@ private fun GuideTVColumn(c: Channel, dayOffset: Int, now: Long, width: Dp, onPl
     val state = rememberLazyListState()
     val target = remember { FocusRequester() }
     var inside by remember { mutableStateOf(false) }
+    val k = guideTvScale(width)
     // bij openen, een andere dag of als de gids binnenkomt: naar het anker (niet als de focus al in de kolom staat)
     LaunchedEffect(c.id, dayOffset, progs.isEmpty()) {
         val a = col.anchor
@@ -691,9 +692,9 @@ private fun GuideTVColumn(c: Channel, dayOffset: Int, now: Long, width: Dp, onPl
     }
     Column(Modifier.width(width).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // build 166: compacte kop (±56 pt): logo op een donker vlak met een dunne rand, of de opgeschoonde naam
-        GuideLogo(c, Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(30.dp).padding(bottom = 2.dp), fontSize = 11.sp, radius = 6.dp)
+        GuideLogo(c, Modifier.fillMaxWidth().padding(horizontal = 8.dp).height((30 * k).dp).padding(bottom = 2.dp), fontSize = (11 * k).sp, radius = 6.dp)
         if (col.rows.isEmpty()) {
-            Text(L("No guide information"), color = Theme.secondary, fontSize = 11.sp, modifier = Modifier.padding(8.dp))
+            Text(L("No guide information"), color = Theme.secondary, fontSize = (11 * k).sp, modifier = Modifier.padding(8.dp))
             return@Column
         }
         LazyColumn(
@@ -716,30 +717,33 @@ private fun GuideTVColumn(c: Channel, dayOffset: Int, now: Long, width: Dp, onPl
                 val m = if (r == col.focus) Modifier.focusRequester(target) else Modifier
                 if (row.now) {
                     val p = if (row.index >= 0) progs[row.index] else null
-                    GuideTVNowCard(c, p, now, live = today, modifier = m, onClick = onPlay)
+                    GuideTVNowCard(c, p, now, live = today, k = k, modifier = m, onClick = onPlay)
                 } else {
                     val p = progs[row.index]
-                    GuideTVLine(p, dim = p.end <= now, replay = p.end <= now && guideReplay(c, p, now), modifier = m) { onProgram(p) }
+                    GuideTVLine(p, dim = p.end <= now, replay = p.end <= now && guideReplay(c, p, now), k = k, modifier = m) { onProgram(p) }
                 }
             }
         }
     }
 }
 
+/** Build 212: vergroting van tekst en logo's in de tv-gids ten opzichte van de oude kolom van ±131 dp (3 kolommen i.p.v. 6). */
+internal fun guideTvScale(columnWidth: Dp): Float = (columnWidth.value / 131f * 0.63f).coerceIn(1f, 1.5f)
+
 @Composable
-private fun GuideTVLine(p: EPGProgram, dim: Boolean, replay: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun GuideTVLine(p: EPGProgram, dim: Boolean, replay: Boolean = false, k: Float = 1f, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusLift(1.04f, onClick = onClick)
             .clip(RoundedCornerShape(6.dp)).background(if (focused) Color.White else Color.Transparent)
-            .padding(horizontal = 4.dp, vertical = 5.dp)) {
-            Text(s2Time(p.start), fontSize = 11.sp, maxLines = 1, modifier = Modifier.width(36.dp),
+            .padding(horizontal = 4.dp, vertical = (5 * k).dp)) {
+            Text(s2Time(p.start), fontSize = (11 * k).sp, maxLines = 1, modifier = Modifier.width((36 * k).dp),
                 color = if (focused) Color.DarkGray else if (dim) G_DIM else Theme.secondary)
-            Text(p.displayTitle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(p.displayTitle, fontSize = (11 * k).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (focused) Color.Black else if (dim) G_DIM else Color(0xFFE6E6E6), modifier = Modifier.weight(1f))
             // build 178: terug te kijken = klokje
             if (replay) Icon(Icons.Default.History, L("Watch from the start"), tint = if (focused) Color.DarkGray else Theme.secondary,
-                modifier = Modifier.size(12.dp).align(Alignment.CenterVertically))
+                modifier = Modifier.size((12 * k).dp).align(Alignment.CenterVertically))
         }
         // build 197: rustiger rijen met een haarlijn
         Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(G_LINE))
@@ -753,7 +757,7 @@ private fun GuideTVLine(p: EPGProgram, dim: Boolean, replay: Boolean = false, mo
  * Focus: witte rand; op vandaag speelt de zender na ±1 s live zonder geluid (dan verdwijnt de afbeelding).
  */
 @Composable
-private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean, k: Float = 1f, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     val tint = remember(c.displayName) { Color(Build197Logic.Tile.tint(c.displayName)) }
@@ -777,7 +781,7 @@ private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean,
                 // lazy: Coil laadt pas als de tegel in beeld komt (LazyColumn/LazyRow), met geheugen- en schijfcache
                 AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop,
                     onError = { failed = true }, modifier = Modifier.matchParentSize())
-                GuideLogo(c, Modifier.align(Alignment.TopEnd).padding(6.dp).width(34.dp).height(22.dp), fontSize = 7.sp, radius = 4.dp)
+                GuideLogo(c, Modifier.align(Alignment.TopEnd).padding(6.dp).width((34 * k).dp).height((22 * k).dp), fontSize = (7 * k).sp, radius = 4.dp)
             }
             if (live && p != null) GuideNowChip(Modifier.align(Alignment.TopStart).padding(6.dp))
             if (showLive || !hasImage) GuideStillAge(c, now, focused && live)
@@ -787,15 +791,15 @@ private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean,
         Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (p != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s2Time(p.start), color = if (live) G_NOW_TITLE else Theme.secondary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(s2Time(p.start), color = if (live) G_NOW_TITLE else Theme.secondary, fontSize = (11 * k).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     Spacer(Modifier.width(6.dp))
-                    Text(p.displayTitle, color = if (focused) Color.White else Color(0xFFE6E6E6), fontSize = 12.sp,
+                    Text(p.displayTitle, color = if (focused) Color.White else Color(0xFFE6E6E6), fontSize = (12 * k).sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                Text(c.displayName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(c.displayName, color = Color.White, fontSize = (12 * k).sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
-                Text(L("No guide information"), color = Theme.secondary, fontSize = 10.sp, maxLines = 1)
+                Text(L("No guide information"), color = Theme.secondary, fontSize = (10 * k).sp, maxLines = 1)
             }
         }
     }
