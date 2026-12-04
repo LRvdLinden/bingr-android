@@ -1428,7 +1428,10 @@
   "No titles match this genre filter.": "لا توجد عناوين تطابق هذا الفلتر.",
   "%@ on %@ is watching %@": "%@ على %@ يشاهد %@",
   "this device": "هذا الجهاز",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "لا يشاهد أي جهاز آخر في حسابك حاليًا، ومع ذلك يفيد مزوّدك بأن الاتصال مشغول (قد يكون حسابًا آخر أو تطبيقًا خارج Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "لا يشاهد أي جهاز آخر في حسابك حاليًا، ومع ذلك يفيد مزوّدك بأن الاتصال مشغول (قد يكون حسابًا آخر أو تطبيقًا خارج Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "وصل Bingr إلى الخادم لكنه لم يتمكن من تأكيد حسابك الآن. غالبًا ما يكون ذلك مؤقتًا. حاول مرة أخرى بعد قليل. خوادمك وقوائمك وملفاتك الشخصية وإعداداتك محفوظة.",
+  "Can't check your account": "تعذّر التحقق من حسابك",
+  "Code: %@": "الرمز: %@"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2859,7 +2862,10 @@
   "No titles match this genre filter.": "Keine Titel passen zu diesem Genrefilter.",
   "%@ on %@ is watching %@": "%@ auf %@ schaut %@",
   "this device": "diesem Gerät",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Kein anderes Gerät deines Kontos schaut gerade; dein Anbieter meldet die Verbindung trotzdem als belegt (es kann ein anderes Konto oder eine App außerhalb von Bingr sein)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Kein anderes Gerät deines Kontos schaut gerade; dein Anbieter meldet die Verbindung trotzdem als belegt (es kann ein anderes Konto oder eine App außerhalb von Bingr sein).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr hat den Server erreicht, konnte dein Konto aber gerade nicht bestätigen. Das ist meist vorübergehend. Versuche es gleich noch einmal. Deine Server, Listen, Profile und Einstellungen bleiben gespeichert.",
+  "Can't check your account": "Konto kann nicht geprüft werden",
+  "Code: %@": "Code: %@"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4290,7 +4296,10 @@
   "No titles match this genre filter.": "Ningún título coincide con este filtro de género.",
   "%@ on %@ is watching %@": "%@ en %@ está viendo %@",
   "this device": "este dispositivo",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Ningún otro dispositivo de tu cuenta está viendo contenido; aun así, tu proveedor indica que la conexión está ocupada (puede ser otra cuenta o una app ajena a Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Ningún otro dispositivo de tu cuenta está viendo contenido; aun así, tu proveedor indica que la conexión está ocupada (puede ser otra cuenta o una app ajena a Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr llegó al servidor, pero ahora no pudo confirmar tu cuenta. Normalmente es algo temporal. Inténtalo de nuevo en un momento. Tus servidores, listas, perfiles y ajustes están guardados.",
+  "Can't check your account": "No se puede comprobar tu cuenta",
+  "Code: %@": "Código: %@"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5721,7 +5730,10 @@
   "No titles match this genre filter.": "Aucun titre ne correspond à ce filtre de genre.",
   "%@ on %@ is watching %@": "%@ sur %@ regarde %@",
   "this device": "cet appareil",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Aucun autre appareil de ton compte ne regarde ; ton fournisseur indique pourtant que la connexion est occupée (il peut s'agir d'un autre compte ou d'une app extérieure à Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Aucun autre appareil de ton compte ne regarde ; ton fournisseur indique pourtant que la connexion est occupée (il peut s'agir d'un autre compte ou d'une app extérieure à Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr a joint le serveur, mais n'a pas pu confirmer votre compte pour le moment. C'est généralement temporaire. Réessayez dans un instant. Vos serveurs, listes, profils et réglages sont conservés.",
+  "Can't check your account": "Impossible de vérifier votre compte",
+  "Code: %@": "Code : %@"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7152,7 +7164,10 @@
   "No titles match this genre filter.": "Nessun titolo corrisponde a questo filtro di genere.",
   "%@ on %@ is watching %@": "%@ su %@ sta guardando %@",
   "this device": "questo dispositivo",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nessun altro dispositivo del tuo account sta guardando; il provider segnala comunque la connessione come occupata (potrebbe essere un altro account o un'app esterna a Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nessun altro dispositivo del tuo account sta guardando; il provider segnala comunque la connessione come occupata (potrebbe essere un altro account o un'app esterna a Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr ha raggiunto il server, ma al momento non è riuscito a confermare il tuo account. Di solito è temporaneo. Riprova tra un momento. I tuoi server, le liste, i profili e le impostazioni sono salvati.",
+  "Can't check your account": "Impossibile verificare il tuo account",
+  "Code: %@": "Codice: %@"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8584,7 +8599,10 @@
   "No titles match this genre filter.": "Geen titels met deze genrecombinatie.",
   "%@ on %@ is watching %@": "%@ op %@ kijkt %@",
   "this device": "dit apparaat",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Geen ander apparaat van je account kijkt; de provider meldt toch dat de verbinding bezet is (het kan een ander account of een app van buiten Bingr zijn)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Geen ander apparaat van je account kijkt; de provider meldt toch dat de verbinding bezet is (het kan een ander account of een app van buiten Bingr zijn).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr bereikte de server, maar kon je account nu niet bevestigen. Dit is meestal tijdelijk. Probeer het zo meteen opnieuw. Je servers, lijsten, profielen en instellingen blijven bewaard.",
+  "Can't check your account": "Account kan niet gecontroleerd worden",
+  "Code: %@": "Code: %@"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -10015,7 +10033,10 @@
   "No titles match this genre filter.": "Brak tytułów pasujących do tego filtra gatunku.",
   "%@ on %@ is watching %@": "%@ na urządzeniu %@ ogląda %@",
   "this device": "tym urządzeniu",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Żadne inne urządzenie Twojego konta nie ogląda; dostawca mimo to zgłasza, że połączenie jest zajęte (może to być inne konto lub aplikacja spoza Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Żadne inne urządzenie Twojego konta nie ogląda; dostawca mimo to zgłasza, że połączenie jest zajęte (może to być inne konto lub aplikacja spoza Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr połączył się z serwerem, ale w tej chwili nie mógł potwierdzić Twojego konta. Zwykle jest to chwilowe. Spróbuj ponownie za moment. Twoje serwery, listy, profile i ustawienia są zapisane.",
+  "Can't check your account": "Nie można sprawdzić Twojego konta",
+  "Code: %@": "Kod: %@"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11446,7 +11467,10 @@
   "No titles match this genre filter.": "Nenhum título corresponde a este filtro de género.",
   "%@ on %@ is watching %@": "%@ em %@ está a ver %@",
   "this device": "este dispositivo",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nenhum outro dispositivo da tua conta está a ver; mesmo assim, o teu fornecedor indica que a ligação está ocupada (pode ser outra conta ou uma app fora do Bingr)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nenhum outro dispositivo da tua conta está a ver; mesmo assim, o teu fornecedor indica que a ligação está ocupada (pode ser outra conta ou uma app fora do Bingr).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "O Bingr chegou ao servidor, mas não conseguiu confirmar a tua conta neste momento. Isto costuma ser temporário. Tenta novamente daqui a pouco. Os teus servidores, listas, perfis e definições ficam guardados.",
+  "Can't check your account": "Não foi possível verificar a tua conta",
+  "Code: %@": "Código: %@"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12877,7 +12901,10 @@
   "No titles match this genre filter.": "Bu tür filtresine uyan başlık yok.",
   "%@ on %@ is watching %@": "%@, %@ cihazında %@ izliyor",
   "this device": "bu cihaz",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Hesabındaki başka hiçbir cihaz izlemiyor; sağlayıcın yine de bağlantının meşgul olduğunu bildiriyor (başka bir hesap veya Bingr dışındaki bir uygulama olabilir)."
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Hesabındaki başka hiçbir cihaz izlemiyor; sağlayıcın yine de bağlantının meşgul olduğunu bildiriyor (başka bir hesap veya Bingr dışındaki bir uygulama olabilir).",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr sunucuya ulaştı ancak hesabını şu anda doğrulayamadı. Bu genellikle geçicidir. Birazdan tekrar dene. Sunucuların, listelerin, profillerin ve ayarların kayıtlı kalır.",
+  "Can't check your account": "Hesabın kontrol edilemiyor",
+  "Code: %@": "Kod: %@"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14308,6 +14335,9 @@
   "No titles match this genre filter.": "没有符合此类型筛选的标题。",
   "%@ on %@ is watching %@": "%@ 在 %@ 上正在观看 %@",
   "this device": "此设备",
-  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "你的账户上没有其他设备在观看；但提供商仍显示连接已被占用（可能是其他账户或 Bingr 之外的应用）。"
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "你的账户上没有其他设备在观看；但提供商仍显示连接已被占用（可能是其他账户或 Bingr 之外的应用）。",
+  "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr 已连接到服务器，但目前无法确认你的账户。这通常是暂时的，请稍后再试。你的服务器、列表、个人资料和设置都已保存。",
+  "Can't check your account": "无法验证你的账户",
+  "Code: %@": "代码：%@"
  }
 }

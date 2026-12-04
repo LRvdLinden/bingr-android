@@ -100,6 +100,23 @@ object Entitlements {
         private set
     private var job: kotlinx.coroutines.Job? = null
 
+    /** Build 223: waarom het laatste ophalen mislukte (null = gelukt of nog niet geprobeerd); voor de foutcode op het scherm en in de Diagnostiek. */
+    var lastFailure by mutableStateOf<Build222Logic.Failure?>(null)
+        private set
+    /** Build 223: begin van de coulance voor een nieuw gratis account (bewaard per account, zodat herstarten hem niet verlengt). */
+    private var graceStart: Long? = null
+    /** Build 223: loopt de coulance (nieuw account zonder eerder geldig antwoord, onbekende of 5xx-fout)? Dan gelden strikt de gratis functies. */
+    var graceActive by mutableStateOf(false)
+        private set
+    private var retryJob: kotlinx.coroutines.Job? = null
+    private var graceEndJob: kotlinx.coroutines.Job? = null
+    private var retryAttempt = 0
+
+    /** Build 223: korte foutcode voor kleine tekst, bijv. "503 · entitlements" (null = geen fout). */
+    val failureCode: String? get() = lastFailure?.let { Build222Logic.code(it) }
+    /** Build 223: heeft de app de server wel bereikt (die weigerde of faalde)? Dan staat er geen "Connect to the internet". */
+    val serverReached: Boolean get() = lastFailure?.let { Build222Logic.serverReached(it) } ?: false
+
     fun init(ctx: Context) {
         sp = ctx.getSharedPreferences("bingr.entitlements", Context.MODE_PRIVATE)
     }
@@ -108,16 +125,16 @@ object Entitlements {
 
     val isFree: Boolean get() = current?.isFree == true
     val isLifetime: Boolean get() = current?.isFree == false
-    val stats: Boolean get() = current?.stats ?: true
-    val nowWatching: Boolean get() = current?.nowWatching ?: true
-    val trakt: Boolean get() = current?.trakt ?: true
-    val themes: Boolean get() = current?.themes ?: true
+    val stats: Boolean get() = current?.stats ?: !graceActive
+    val nowWatching: Boolean get() = current?.nowWatching ?: !graceActive
+    val trakt: Boolean get() = current?.trakt ?: !graceActive
+    val themes: Boolean get() = current?.themes ?: !graceActive
     /** Build 157: rij Verder kijken (de voortgang wordt altijd bewaard en gesynct). */
-    val continueWatching: Boolean get() = current?.continueWatching ?: true
+    val continueWatching: Boolean get() = current?.continueWatching ?: !graceActive
     /** Build 157: kinderprofielen maken of instellen (bestaande blijven altijd gefilterd). */
-    val kidsProfiles: Boolean get() = current?.kidsProfiles ?: true
+    val kidsProfiles: Boolean get() = current?.kidsProfiles ?: !graceActive
     /** Build 157: OpenSubtitles zoeken en downloaden (een bestaande koppeling blijft bewaard). */
-    val openSubtitles: Boolean get() = current?.openSubtitles ?: true
+    val openSubtitles: Boolean get() = current?.openSubtitles ?: !graceActive
     val upgradeUrl: String get() = current?.upgradeUrl ?: DEFAULT_URL
     val upgradeLink: Boolean get() = current?.upgradeLink ?: true
 
@@ -146,13 +163,15 @@ object Entitlements {
 
     /** Mag er nog een server bij? Bestaande extra servers blijven gewoon werken. */
     fun canAddServer(existing: Int): Boolean {
-        val c = current ?: return true
+        val c = current ?: return if (graceActive) existing < (Build157Logic.Plans.FREE.servers ?: Int.MAX_VALUE) else true
         if (c.multiServer) return true
         val max = c.servers ?: return true
         return existing < max
     }
 
-    fun allowed(f: Feature): Boolean = when (f) {
+    fun allowed(f: Feature): Boolean = if (current == null && graceActive) false else allowedByPlan(f)
+
+    private fun allowedByPlan(f: Feature): Boolean = when (f) {
         Feature.STATS -> stats
         Feature.NOW_WATCHING -> nowWatching
         Feature.TRAKT -> trakt
@@ -178,12 +197,17 @@ object Entitlements {
     fun cacheValid(now: Long = System.currentTimeMillis()): Boolean = Build201Logic.cacheValid(now, fetchedAt, validUntil())
 
     private fun gateUpdate() {
-        connectRequired = Build201Logic.connectRequired(Account.isSignedIn, Account.configured, cacheValid(), noAnswer)
+        val now = System.currentTimeMillis()
+        graceActive = Account.isSignedIn && Account.configured &&
+            Build222Logic.graceActive(graceStart, now, current != null, lastFailure)
+        // build 223: nieuw account, onbekende serverfout: tijdelijk door (strikt gratis), niet vastzetten
+        connectRequired = !graceActive && Build201Logic.connectRequired(Account.isSignedIn, Account.configured, cacheValid(), noAnswer)
+        scheduleGraceEnd()
     }
 
     /** `stream_start` kreeg geen antwoord: mag de speler doorgaan op het bewaarde recht? Zo niet: scherm "Verbinding vereist". */
     fun streamFailureAllowed(): Boolean {
-        val ok = Build201Logic.streamFailureAllowed(Account.isSignedIn, Account.configured, cacheValid())
+        val ok = Build201Logic.streamFailureAllowed(Account.isSignedIn, Account.configured, cacheValid()) || graceActive
         if (!ok) { noAnswer = true; gateUpdate() }
         return ok
     }
@@ -198,6 +222,9 @@ object Entitlements {
         current = userId?.let { uid -> sp?.getString("e.$uid", null)?.let { parseStored(it) } }
         fetchedAt = userId?.let { uid -> loadFetchedAt(uid) }
         noAnswer = false
+        lastFailure = null
+        graceStart = userId?.let { uid -> sp?.getLong("g.$uid", 0L)?.takeIf { it > 0L } }
+        retryAttempt = 0; retryJob?.cancel(); retryJob = null
         gateUpdate()
     }
 
@@ -212,8 +239,10 @@ object Entitlements {
     }
 
     fun signedOut() {
+        val owner0 = owner
         owner = null; current = null; lastFetch = 0L; offline = false
         fetchedAt = null; noAnswer = false; connectRequired = false
+        lastFailure = null; clearGrace(owner0)
         job?.cancel(); job = null
         Activation.cleared()
     }
@@ -297,6 +326,8 @@ object Entitlements {
         fetchedAt = lastFetch
         noAnswer = false
         connectRequired = false
+        lastFailure = null
+        clearGrace(owner)   // build 223: een geldig antwoord beëindigt de coulance en de herhaling
         save(j!!, lastFetch)
         if (wasFree == true && !info.isFree) Upgrade.upgraded()
         // build 167: de server geeft weer volledige toegang (gekocht, proefperiode) → het blok van stream_start vervalt
@@ -335,15 +366,67 @@ object Entitlements {
     suspend fun fetch(): Boolean {
         if (!Account.isSignedIn || !Account.configured) return false
         onAccount(Account.userId)
-        val j = Account.entitlementsJson(platform)
-        if (j == null) {
-            // build 181: geen antwoord en sinds het starten nog nooit een: offline (zie [offline])
-            if (lastFetch == 0L) offline = true
-            noAnswer = true
-            gateUpdate()
-            return false
+        val r = Account.entitlementsResult(platform)
+        val j = r.json
+        if (j != null && parse(j) != null) return apply(j)
+        // build 223: onthoud de reden (netwerk, status of 200 zonder bruikbaar recht)
+        val failure = r.failure ?: Build222Logic.Failure.NoPlan
+        // build 181: geen antwoord en sinds het starten nog nooit een: offline (zie [offline])
+        if (lastFetch == 0L && failure == Build222Logic.Failure.Network) offline = true
+        noteFailure(failure)
+        return false
+    }
+
+    // MARK: coulance en herhaling (build 223)
+
+    private fun clearGrace(uid: String?) {
+        graceStart = null
+        graceActive = false
+        if (uid != null) sp?.edit()?.remove("g.$uid")?.apply()
+        retryJob?.cancel(); retryJob = null
+        graceEndJob?.cancel(); graceEndJob = null
+        retryAttempt = 0
+    }
+
+    /**
+     * Het ophalen mislukte: onthoud de reden. Een nieuw account (nog nooit een geldig antwoord) krijgt bij een onbekende
+     * of 5xx-fout een coulanceperiode; daarna probeert de app het op de achtergrond opnieuw (backoff 15 s tot 4 min).
+     */
+    private fun noteFailure(f: Build222Logic.Failure) {
+        lastFailure = f
+        noAnswer = true
+        if (current == null && Build222Logic.grantsGrace(f) && graceStart == null) {
+            val now = System.currentTimeMillis()
+            graceStart = now
+            (owner ?: Account.userId)?.let { uid -> sp?.edit()?.putLong("g.$uid", now)?.apply() }
         }
-        return apply(j)
+        gateUpdate()
+        if (current == null && Account.isSignedIn && Build222Logic.grantsGrace(f)) scheduleRetry()
+    }
+
+    /** Herhaal het ophalen op de achtergrond zolang er geen geldig antwoord is (alleen bij een fout die coulance toestaat). */
+    private fun scheduleRetry() {
+        if (retryJob?.isActive == true) return
+        val delay = Build222Logic.retryDelayMs(retryAttempt)
+        retryAttempt++
+        retryJob = AppScope.launch {
+            kotlinx.coroutines.delay(delay)
+            retryJob = null
+            if (current != null || !Account.isSignedIn || !Account.configured) return@launch
+            try { fetch() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+        }
+    }
+
+    /** Op het einde van de coulance het scherm bijwerken. */
+    private fun scheduleGraceEnd() {
+        graceEndJob?.cancel(); graceEndJob = null
+        val s = graceStart ?: return
+        val left = s + Build222Logic.NEW_ACCOUNT_GRACE_MS - System.currentTimeMillis()
+        if (left <= 0L) return
+        graceEndJob = AppScope.launch {
+            kotlinx.coroutines.delay(left + 1000)
+            gateUpdate()
+        }
     }
 
     /** Op de achtergrond ophalen (na inloggen, bij het starten, bij terugkeer naar de voorgrond); hooguit eens per minuut. */

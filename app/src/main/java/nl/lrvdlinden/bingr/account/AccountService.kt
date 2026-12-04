@@ -965,6 +965,22 @@ object Account {
         return r.json
     }
 
+    /** Antwoord van [entitlementsResult]: het JSON-antwoord of de reden van mislukken. */
+    class EntitlementsResult(val json: JsonElement?, val failure: Build222Logic.Failure?)
+
+    /**
+     * Build 223: als [entitlementsJson], maar met de reden van een mislukking: netwerkfout, HTTP-status of 200 zonder
+     * bruikbaar recht (dat laatste beoordeelt [Entitlements.fetch] met parse). Een ban meldt Banned.
+     */
+    suspend fun entitlementsResult(platform: String): EntitlementsResult {
+        val (r, fail) = authedCallResult("/functions/v1/device-auth",
+            buildJsonObject { put("action", "entitlements"); put("platform", platform) })
+        if (r == null) return EntitlementsResult(null, fail ?: Build222Logic.Failure.Network)
+        if (!r.ok) return EntitlementsResult(null, Build222Logic.Failure.Status(r.code))
+        if (isUnknownAction(r)) return EntitlementsResult(null, Build222Logic.Failure.Status(404))
+        return EntitlementsResult(r.json, null)
+    }
+
     private var configJob: kotlinx.coroutines.Job? = null
 
     /** Config op de achtergrond ophalen (na elke login en bij het starten met een geldige sessie); fouten zijn stil. */
@@ -1006,6 +1022,26 @@ object Account {
 
     /** device-auth-aanvraag met een geldig access_token; bij 401 één keer vernieuwen. null = netwerkfout of geen sessie. */
     private suspend fun authedDeviceAuth(body: JsonElement): Reply? = authedCall("/functions/v1/device-auth", body)
+
+    /**
+     * Build 223: als [authedCall], maar met de reden van een mislukking ([Build222Logic.Failure]) in plaats van een kale null.
+     * Netwerkfout, geen geldig token of een verversing zonder verbinding = Network; geblokkeerd = Banned (met uitloggen).
+     */
+    private suspend fun authedCallResult(path: String, body: JsonElement): Pair<Reply?, Build222Logic.Failure?> {
+        if (!isSignedIn || !configured) return null to Build222Logic.Failure.Network
+        var token = runCatching { validAccessToken() }.getOrNull() ?: return null to Build222Logic.Failure.Network
+        repeat(2) { attempt ->
+            val r = try { post(path, body, bearer = token) } catch (e: AccountException) { return null to Build222Logic.Failure.Network }
+            if (isBanned(r)) { bannedSignOut(); return null to Build222Logic.Failure.Banned }
+            if (r.code != 401 || attempt == 1) return r to null
+            when (refresh()) {
+                RefreshResult.OK -> token = accessToken ?: return null to Build222Logic.Failure.Network
+                RefreshResult.INVALID -> { withContext(Dispatchers.Main.immediate) { AppState.signedOut() }; return null to Build222Logic.Failure.Status(401) }
+                RefreshResult.OFFLINE -> return null to Build222Logic.Failure.Network
+            }
+        }
+        return null to Build222Logic.Failure.Network
+    }
 
     private suspend fun authedCall(path: String, body: JsonElement): Reply? {
         if (!isSignedIn || !configured) return null
