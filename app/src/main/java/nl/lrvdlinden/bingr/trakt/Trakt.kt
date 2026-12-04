@@ -350,6 +350,8 @@ object Trakt {
             AppScope.launch { runCatching { oauthPost("/oauth/revoke", oauthBody(mapOf("token" to t.accessToken))) } }
         }
         clearLocal()
+        TraktListSync221.reset()   // build 221: sync-stand vergeten
+        TraktHome221.clear()
     }
 
     /** Huidige tokens (voor de account-sync, build 44). */
@@ -544,6 +546,7 @@ object Trakt {
             if (!force && act != null && act == lastActivity && (watchedMovies.isNotEmpty() || watchedEpisodes.isNotEmpty())) {
                 lastRefresh = System.currentTimeMillis()
                 noteSuccess()
+                TraktListSync221.requestSync(fromRefresh = true)   // build 221: Mijn lijst <-> kijklijst bij het openen
                 return@withContext
             }
             val fetched = coroutineScope {
@@ -563,6 +566,7 @@ object Trakt {
             lastRefresh = System.currentTimeMillis()
             noteSuccess()
             saveCache()
+            TraktListSync221.requestSync(fromRefresh = true)   // build 221: Mijn lijst <-> kijklijst bij het openen
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1187,6 +1191,51 @@ object Trakt {
         return r.jItems.mapNotNull { media(it.jO("movie") ?: it.jO("show")) }
     }
     suspend fun trending(shows: Boolean): List<ExternalTitle> = titles(trendingMedia(shows))
+
+    // MARK: build 221: populair, kijklijst op TMDB-id (sync met Mijn lijst)
+
+    /** Populaire titels van Trakt (werkt ook zonder inloggen; de rij "Populair" op Home gebruikt het alleen met koppeling). */
+    suspend fun popularMedia(shows: Boolean): List<TraktMedia> {
+        if (!Secrets.isSet(Secrets.traktClientID)) return emptyList()
+        val r = runCatching {
+            get(if (shows) "/shows/popular" else "/movies/popular", listOf("limit" to "60"), auth = false)
+        }.getOrNull()
+        return r.jItems.mapNotNull { media(it) }
+    }
+    suspend fun popular(shows: Boolean): List<ExternalTitle> = titles(popularMedia(shows))
+
+    /** Kan Mijn lijst met de Trakt-kijklijst synchroniseren? Gekoppeld, dit profiel mag Trakt gebruiken en het abonnement staat het toe. */
+    val syncAllowed: Boolean get() = isLoggedIn && profileAllowed && entitled
+
+    /** Een film of serie op de Trakt-kijklijst; [tmdb] ontbreekt bij titels zonder TMDB-id (die doen niet mee met de sync). */
+    data class WatchlistItem(val tmdb: Int?, val isShow: Boolean, val imdb: String?, val title: String?, val year: Int?)
+
+    /** De hele kijklijst (alleen films en series) van Trakt; gooit bij een fout. Ververst ook [watchlist] (IMDb-ids). */
+    suspend fun reloadWatchlist(): List<WatchlistItem> {
+        val r = get("/sync/watchlist")
+        val items = r.jItems.mapNotNull { x ->
+            val type = x.jS("type") ?: return@mapNotNull null
+            if (type != "movie" && type != "show") return@mapNotNull null
+            val node = x.jO(type) ?: return@mapNotNull null
+            val i = ids(node)
+            WatchlistItem(i.tmdb?.takeIf { it > 0 }, type == "show", i.imdb, node.jS("title"), node.jI("year"))
+        }
+        withContext(Dispatchers.Main.immediate) {
+            watchlist = items.mapNotNullTo(HashSet()) { it.imdb }
+            saveCache()
+        }
+        return items
+    }
+
+    /** Titels op TMDB-id op de kijklijst zetten ([on]) of ervan halen; gooit bij een fout (409 = al gedaan telt als gelukt). */
+    suspend fun setWatchlistByTmdb(movies: List<Int>, shows: List<Int>, on: Boolean) {
+        if (movies.isEmpty() && shows.isEmpty()) return
+        val body = buildJsonObject {
+            if (movies.isNotEmpty()) putJsonArray("movies") { movies.forEach { id -> addJsonObject { putJsonObject("ids") { put("tmdb", id) } } } }
+            if (shows.isNotEmpty()) putJsonArray("shows") { shows.forEach { id -> addJsonObject { putJsonObject("ids") { put("tmdb", id) } } } }
+        }
+        post(if (on) "/sync/watchlist" else "/sync/watchlist/remove", body)
+    }
 
     // MARK: build 206: beoordelingen (publiek endpoint, zonder token; Trakt is alleen verrijking)
 

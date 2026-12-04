@@ -1425,7 +1425,10 @@
   "Genre": "النوع",
   "Clear filter": "مسح التصفية",
   "Filling in…": "جارٍ الإكمال…",
-  "No titles match this genre filter.": "لا توجد عناوين تطابق هذا الفلتر."
+  "No titles match this genre filter.": "لا توجد عناوين تطابق هذا الفلتر.",
+  "%@ on %@ is watching %@": "%@ على %@ يشاهد %@",
+  "this device": "هذا الجهاز",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "لا يشاهد أي جهاز آخر في حسابك حاليًا، ومع ذلك يفيد مزوّدك بأن الاتصال مشغول (قد يكون حسابًا آخر أو تطبيقًا خارج Bingr)."
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2853,7 +2856,10 @@
   "Genre": "Genre",
   "Clear filter": "Filter löschen",
   "Filling in…": "Wird ergänzt…",
-  "No titles match this genre filter.": "Keine Titel passen zu diesem Genrefilter."
+  "No titles match this genre filter.": "Keine Titel passen zu diesem Genrefilter.",
+  "%@ on %@ is watching %@": "%@ auf %@ schaut %@",
+  "this device": "diesem Gerät",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Kein anderes Gerät deines Kontos schaut gerade; dein Anbieter meldet die Verbindung trotzdem als belegt (es kann ein anderes Konto oder eine App außerhalb von Bingr sein)."
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4281,7 +4287,10 @@
   "Genre": "Género",
   "Clear filter": "Quitar filtro",
   "Filling in…": "Completando…",
-  "No titles match this genre filter.": "Ningún título coincide con este filtro de género."
+  "No titles match this genre filter.": "Ningún título coincide con este filtro de género.",
+  "%@ on %@ is watching %@": "%@ en %@ está viendo %@",
+  "this device": "este dispositivo",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Ningún otro dispositivo de tu cuenta está viendo contenido; aun así, tu proveedor indica que la conexión está ocupada (puede ser otra cuenta o una app ajena a Bingr)."
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5709,7 +5718,10 @@
   "Genre": "Genre",
   "Clear filter": "Effacer le filtre",
   "Filling in…": "Complétion en cours…",
-  "No titles match this genre filter.": "Aucun titre ne correspond à ce filtre de genre."
+  "No titles match this genre filter.": "Aucun titre ne correspond à ce filtre de genre.",
+  "%@ on %@ is watching %@": "%@ sur %@ regarde %@",
+  "this device": "cet appareil",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Aucun autre appareil de ton compte ne regarde ; ton fournisseur indique pourtant que la connexion est occupée (il peut s'agir d'un autre compte ou d'une app extérieure à Bingr)."
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7137,7 +7149,10 @@
   "Genre": "Genere",
   "Clear filter": "Cancella filtro",
   "Filling in…": "Completamento in corso…",
-  "No titles match this genre filter.": "Nessun titolo corrisponde a questo filtro di genere."
+  "No titles match this genre filter.": "Nessun titolo corrisponde a questo filtro di genere.",
+  "%@ on %@ is watching %@": "%@ su %@ sta guardando %@",
+  "this device": "questo dispositivo",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nessun altro dispositivo del tuo account sta guardando; il provider segnala comunque la connessione come occupata (potrebbe essere un altro account o un'app esterna a Bingr)."
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8566,7 +8581,10 @@
   "Genre": "Genre",
   "Clear filter": "Wis filter",
   "Filling in…": "Bezig met aanvullen…",
-  "No titles match this genre filter.": "Geen titels met deze genrecombinatie."
+  "No titles match this genre filter.": "Geen titels met deze genrecombinatie.",
+  "%@ on %@ is watching %@": "%@ op %@ kijkt %@",
+  "this device": "dit apparaat",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Geen ander apparaat van je account kijkt; de provider meldt toch dat de verbinding bezet is (het kan een ander account of een app van buiten Bingr zijn)."
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -9994,7 +10012,10 @@
   "Genre": "Gatunek",
   "Clear filter": "Wyczyść filtr",
   "Filling in…": "Uzupełnianie…",
-  "No titles match this genre filter.": "Brak tytułów pasujących do tego filtra gatunku."
+  "No titles match this genre filter.": "Brak tytułów pasujących do tego filtra gatunku.",
+  "%@ on %@ is watching %@": "%@ na urządzeniu %@ ogląda %@",
+  "this device": "tym urządzeniu",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Żadne inne urządzenie Twojego konta nie ogląda; dostawca mimo to zgłasza, że połączenie jest zajęte (może to być inne konto lub aplikacja spoza Bingr)."
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11422,7 +11443,10 @@
   "Genre": "Gênero",
   "Clear filter": "Limpar filtro",
   "Filling in…": "A completar…",
-  "No titles match this genre filter.": "Nenhum título corresponde a este filtro de género."
+  "No titles match this genre filter.": "Nenhum título corresponde a este filtro de género.",
+  "%@ on %@ is watching %@": "%@ em %@ está a ver %@",
+  "this device": "este dispositivo",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nenhum outro dispositivo da tua conta está a ver; mesmo assim, o teu fornecedor indica que a ligação está ocupada (pode ser outra conta ou uma app fora do Bingr)."
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12850,7 +12874,10 @@
   "Genre": "Tür",
   "Clear filter": "Filtreyi temizle",
   "Filling in…": "Tamamlanıyor…",
-  "No titles match this genre filter.": "Bu tür filtresine uyan başlık yok."
+  "No titles match this genre filter.": "Bu tür filtresine uyan başlık yok.",
+  "%@ on %@ is watching %@": "%@, %@ cihazında %@ izliyor",
+  "this device": "bu cihaz",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Hesabındaki başka hiçbir cihaz izlemiyor; sağlayıcın yine de bağlantının meşgul olduğunu bildiriyor (başka bir hesap veya Bingr dışındaki bir uygulama olabilir)."
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14278,6 +14305,9 @@
   "Genre": "类型",
   "Clear filter": "清除筛选",
   "Filling in…": "正在补充…",
-  "No titles match this genre filter.": "没有符合此类型筛选的标题。"
+  "No titles match this genre filter.": "没有符合此类型筛选的标题。",
+  "%@ on %@ is watching %@": "%@ 在 %@ 上正在观看 %@",
+  "this device": "此设备",
+  "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "你的账户上没有其他设备在观看；但提供商仍显示连接已被占用（可能是其他账户或 Bingr 之外的应用）。"
  }
 }

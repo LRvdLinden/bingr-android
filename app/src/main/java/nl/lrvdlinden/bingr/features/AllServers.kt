@@ -738,6 +738,43 @@ object AllServers {
         return Store.inMyList(sid, t.id)
     }
 
+    /** Build 221: de rij Mijn lijst opnieuw samenstellen (bijv. na de sync met Trakt). */
+    fun refreshLists() { version++ }
+
+    /**
+     * Build 221: sleutels in Mijn lijst die dezelfde titel zijn als [t], ook onder een andere server-id (bijv. door Bingr Track
+     * toegevoegd als "<server>|tmdb-movie-123", of op een andere server): herkend op TMDB-id of titel + jaar (±1), zelfde soort.
+     * [tmdb] = TMDB-id van de titel als de detailpagina die kent.
+     */
+    fun myListKeysFor(t: DetailTarget, fallbackSid: String?, tmdb: Int?): List<String> {
+        val sid = t.sourceID ?: fallbackSid
+        val probe = Build221Logic.Probe(sid, t.id, tmdb ?: Build221Logic.parseExternal(t.id)?.first, t.isSeries, t.title, t.year)
+        val entries = Store.myList.map { k ->
+            val ext = Build221Logic.parseExternal(AllServersLogic.itemOf(k))
+            if (ext != null) Build221Logic.Entry(k, tmdb = ext.first, isShow = ext.second, title = DiscoverKnown.item(AllServersLogic.itemOf(k))?.title,
+                year = DiscoverKnown.item(AllServersLogic.itemOf(k))?.year)
+            else if (AllServersLogic.sameServer(AllServersLogic.serverOf(k), sid)) Build221Logic.Entry(k)
+            else Build221Logic.Entry(k, tmdb = CatalogMeta.item(k).jI("tmdb")?.takeIf { it > 0 },
+                isShow = when (CatalogMeta.kind(k)) { "series" -> true; "movie" -> false; else -> null },
+                title = CatalogMeta.title(k), year = CatalogMeta.year(k))
+        }
+        return Build221Logic.matching(probe, entries)
+    }
+
+    /** Build 221: staat deze titel in Mijn lijst, onder welke server-id dan ook? */
+    fun inMyListAnywhere(t: DetailTarget, fallbackSid: String?, tmdb: Int?): Boolean =
+        inMyList(t, fallbackSid) || myListKeysFor(t, fallbackSid, tmdb).isNotEmpty()
+
+    /** Build 221: titel uit Mijn lijst halen onder alle schrijfwijzen (server-ids) die [myListKeysFor] vindt. */
+    fun removeFromMyListEverywhere(t: DetailTarget, fallbackSid: String?, tmdb: Int?) {
+        for (k in myListKeysFor(t, fallbackSid, tmdb)) {
+            val s = AllServersLogic.serverOf(k) ?: continue
+            Store.setMyList(s, AllServersLogic.itemOf(k), false)
+        }
+        // de eigen schrijfwijze (actieve server) ook, als hij niet in de meta stond
+        setMyList(t, false, fallbackSid)
+    }
+
     /** Zenders (favorieten of recent) over alle servers; dezelfde zender op twee servers = één (actieve eerst). */
     fun channels(keys: List<String>, pid: String?, local: (String) -> Channel?): List<Channel> {
         @Suppress("UNUSED_VARIABLE") val v = version

@@ -28,7 +28,15 @@ object AppState {
 
     var stage by mutableStateOf(Stage.SPLASH)
     /** Wat er nu speelt (niet-null = spelerscherm open) */
-    var playing by mutableStateOf<PlayableItem?>(null)
+    private var playingState by mutableStateOf<PlayableItem?>(null)
+    var playing: PlayableItem?
+        get() = playingState
+        set(v) {
+            // build 221 (punt 5): een gestopte of vervangen eigen stream telt bij de provider nog ~60 s mee in active_cons
+            val old = playingState
+            if (old != null && old.url != v?.url) runCatching { OwnStops208.note(old) }
+            playingState = v
+        }
     var liveZapList by mutableStateOf(listOf<Channel>())
     var showMultiview by mutableStateOf(false)
     var multiviewStart by mutableStateOf(listOf<Channel>())

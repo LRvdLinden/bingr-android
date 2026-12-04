@@ -213,7 +213,10 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     val nextEpisode: Episode? = nextEpisodeOf(episodes, imdb)
     val isWatchedTitle = (target as? DetailTarget.MovieT)?.let { Playables.isWatched(it.movie, imdb) } ?: false
     // Mijn lijst van dít profiel (de Trakt-watchlist volgt mee, maar bepaalt niet wat er in je lijst staat)
-    val inMyList = pid != null && Store.inMyList(pid, target.id)
+    // build 221: ook als de titel onder een andere server-id in Mijn lijst staat (bijv. door Bingr Track of op een andere server toegevoegd)
+    val tmdb221: Int? = screensInt(details?.tmdbID) ?: Details.cachedTMDB(target.id) ?: DiscoverItem.parse(target.id)?.first
+    @Suppress("UNUSED_VARIABLE") val myListVersion221 = AllServers.version
+    val inMyList = pid != null && AllServers.inMyListAnywhere(target, pid, tmdb221)
     // build 179: duimen (niet voor titels buiten je bibliotheek) en beoordelingen via de server (MDBList)
     val canThumb179 = !target.id.startsWith("rec-") && !DiscoverItem.isExternal(target.id) && Store.activeProfileID != null
     @Suppress("UNUSED_VARIABLE") val thumbsVersion179 = Store.thumbs
@@ -490,13 +493,13 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
             }
             return
         }
-        val on = !Store.inMyList(p, target.id)
+        val on = !inMyList   // build 221: zoals de knop de stand toont (ook onder een andere server-id)
         // build 141: TMDB-titel: gegevens (poster, datum) ophalen voor de rij Mijn lijst, als die nog niet bekend zijn
         if (on && DiscoverItem.isExternal(target.id) && !DiscoverKnown.contains(target.id)) {
             AppScope.launch { screensSafe { DiscoverStore.resolve(listOf(target.id)) } }
         }
         // build 140: titel van een andere server meteen in de rij Mijn lijst (niet pas na de volgende ronde)
-        AllServers.setMyList(target, on, p)
+        if (on) AllServers.setMyList(target, true, p) else AllServers.removeFromMyListEverywhere(target, p, tmdb221)
         // de Trakt-watchlist volgt alleen voor het hoofdaccount
         if (imdb != null && Store.isMainActive && Trakt.isLoggedIn && (imdb in Trakt.watchlist) != on) {
             AppScope.launch { screensSafe { Trakt.toggleWatchlist(imdb, target.isSeries) } }
