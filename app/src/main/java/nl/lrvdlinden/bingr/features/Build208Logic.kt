@@ -22,10 +22,44 @@ object Build208Logic {
      * streams op deze server die door de nieuwe start worden vervangen (komen vrij). [keptOwn]: eigen streams die
      * blijven doorspelen (minimaal zoveel verbindingen zijn dus in gebruik, ook als de provider het nog niet meldt).
      */
-    fun isBusy(max: Int, active: Int, replacedOwn: Int = 0, keptOwn: Int = 0): Boolean {
+    fun isBusy(max: Int, active: Int, replacedOwn: Int = 0, keptOwn: Int = 0, recentlyReleased: Int = 0): Boolean {
         if (max <= 0) return false
-        val inUse = maxOf(active - maxOf(replacedOwn, 0), maxOf(keptOwn, 0), 0)
+        val inUse = maxOf(active - maxOf(replacedOwn, 0) - maxOf(recentlyReleased, 0), maxOf(keptOwn, 0), 0)
         return inUse >= max
+    }
+
+    // Build 221 (punt 5): providers laten `active_cons` 30-60 s achterlopen. Een net gestopte of vervangen eigen stream op
+    // dezelfde provider (server + gebruiker) telt daarom ~60 s niet mee; een tweede, verse controle (zonder cache, na ~3 s)
+    // gaat vooraf aan de melding. Zelfde regels als Apple en web.
+    const val RELEASE_GRACE_MS = 60_000L
+    const val RECHECK_DELAY_MS = 3_000L
+    /** Een kijkregel uit list_streams met last_ping ouder dan dit telt niet meer mee. */
+    const val WATCHER_STALE_MS = 90_000L
+
+    /** Aantal eigen streams (tijdstippen van stoppen/vervangen, ms) dat binnen [graceMs] voor [now] is gestopt. */
+    fun recentStops(stoppedAt: List<Long>, now: Long, graceMs: Long = RELEASE_GRACE_MS): Int =
+        stoppedAt.count { now - it in 0..graceMs }
+
+    /** "1/1" voor de melding en het logboek; leeg als de limiet onbekend is. */
+    fun counts(max: Int, active: Int): String = if (max > 0) "${maxOf(active, 0)}/$max" else ""
+
+    /** Wie kijkt er nu (uit device-auth list_streams). */
+    data class Watcher(val deviceName: String, val profileName: String, val title: String, val lastPingMs: Long?, val thisDevice: Boolean)
+
+    /** Alleen wie nog pingt (last_ping <= 90 s oud; onbekend telt mee), eigen apparaat eerst niet bevoordeeld: volgorde blijft. */
+    fun activeWatchers(all: List<Watcher>, nowMs: Long): List<Watcher> =
+        all.filter { it.lastPingMs == null || nowMs - it.lastPingMs <= WATCHER_STALE_MS }
+
+    /**
+     * Regel "<profiel> op <apparaat> kijkt <titel>": [format] krijgt (profiel, apparaat, titel) en zet de vertaalde zin
+     * in elkaar; het eigen apparaat heet [thisDeviceLabel] ("dit apparaat"). Een leeg profiel valt terug op het apparaat,
+     * een lege titel wordt "?".
+     */
+    fun watcherLine(w: Watcher, thisDeviceLabel: String, format: (String, String, String) -> String): String {
+        val device = if (w.thisDevice) thisDeviceLabel else w.deviceName.ifBlank { "?" }
+        val profile = w.profileName.ifBlank { device }
+        val title = w.title.ifBlank { "?" }
+        return format(profile, device, title)
     }
 
     enum class Status { FREE, BUSY, UNAVAILABLE }
@@ -38,6 +72,9 @@ object Build208Logic {
         val hasTitle: Boolean,
         /** de server is bezet (provider-limiet bereikt) */
         val busy: Boolean,
+        /** providerlimiet en actieve verbindingen zoals de laatste controle ze meldde (0 = onbekend) */
+        val max: Int = 0,
+        val active: Int = 0,
     )
 
     /** Eerste server (op volgorde) met de titel en een vrije stream; de oorspronkelijke server en bekend-bezette overslaan. */
@@ -48,12 +85,12 @@ object Build208Logic {
                 c.hasTitle && !c.busy
         }
 
-    data class Row(val serverName: String, val status: Status)
+    data class Row(val serverName: String, val status: Status, val max: Int = 0, val active: Int = 0)
 
     /** De lijst "geprobeerde servers" voor de melding: eerst de oorspronkelijke, daarna de rest op volgorde. */
     fun report(original: Candidate, others: List<Candidate>): List<Row> =
-        listOf(Row(original.name, Status.BUSY)) + others.filter { !it.id.equals(original.id, ignoreCase = true) }
-            .map { Row(it.name, if (!it.hasTitle) Status.UNAVAILABLE else if (it.busy) Status.BUSY else Status.FREE) }
+        listOf(Row(original.name, Status.BUSY, original.max, original.active)) + others.filter { !it.id.equals(original.id, ignoreCase = true) }
+            .map { Row(it.name, if (!it.hasTitle) Status.UNAVAILABLE else if (it.busy) Status.BUSY else Status.FREE, it.max, it.active) }
 
     sealed class Outcome {
         /** Gewoon afspelen zoals gevraagd (niet bezet, of niet te controleren). */

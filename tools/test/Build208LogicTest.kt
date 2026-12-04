@@ -80,6 +80,38 @@ fun main() {
     eq("oude cache: opnieuw vragen", L.cacheUsable(60_000, false), false)
     eq("klok achteruit: opnieuw vragen", L.cacheUsable(-1, false), false)
 
+    // build 221 (punt 5): net gestopte eigen stream, tweede controle, aantallen, wie kijkt er
+    eq("net gestopte eigen stream telt niet mee (1/1)", L.isBusy(1, 1, recentlyReleased = 1), false)
+    eq("zonder net gestopte stream blijft het bezet", L.isBusy(1, 1), true)
+    eq("net gestopt, maar een andere gebruiker houdt hem bezet (2/2, 1 vrij)", L.isBusy(2, 2, recentlyReleased = 1), false)
+    eq("net gestopt telt nooit onder nul", L.isBusy(1, 0, recentlyReleased = 3), false)
+    eq("doorspelende eigen stream blijft meetellen", L.isBusy(1, 0, keptOwn = 1, recentlyReleased = 1), true)
+    eq("vervangen en net gestopt samen", L.isBusy(2, 2, replacedOwn = 1, recentlyReleased = 1), false)
+    eq("recentStops: binnen 60 s", L.recentStops(listOf(100_000L, 130_000L), now = 150_000L), 2)
+    eq("recentStops: ouder dan 60 s telt niet", L.recentStops(listOf(80_000L, 130_000L), now = 150_000L), 1)
+    eq("recentStops: precies 60 s telt nog", L.recentStops(listOf(90_000L), now = 150_000L), 1)
+    eq("recentStops: tijd in de toekomst telt niet", L.recentStops(listOf(160_000L), now = 150_000L), 0)
+    eq("regels: 60 s en 3 s", L.RELEASE_GRACE_MS to L.RECHECK_DELAY_MS, 60_000L to 3_000L)
+    eq("aantallen 1/1", L.counts(1, 1), "1/1")
+    eq("aantallen 2/3", L.counts(3, 2), "2/3")
+    eq("aantallen onbekend", L.counts(0, 0), "")
+    eq("rij met aantallen", L.report(Build208Logic.Candidate("a", "A", true, true, max = 1, active = 1), listOf(Build208Logic.Candidate("b", "B", true, true, max = 2, active = 2))),
+        listOf(Build208Logic.Row("A", Build208Logic.Status.BUSY, 1, 1), Build208Logic.Row("B", Build208Logic.Status.BUSY, 2, 2)))
+    val now = 1_000_000L
+    val ws = listOf(
+        Build208Logic.Watcher("iPhone van Léon", "Léon", "NPO 1 · Journaal", now - 20_000, false),
+        Build208Logic.Watcher("Pixel", "Kids", "Bluey", now - 91_000, false),
+        Build208Logic.Watcher("Fire TV", "", "", null, true),
+    )
+    val act = L.activeWatchers(ws, now)
+    eq("last_ping ouder dan 90 s valt weg", act.map { it.deviceName }, listOf("iPhone van Léon", "Fire TV"))
+    eq("precies 90 s telt nog", L.activeWatchers(listOf(Build208Logic.Watcher("X", "P", "T", now - 90_000, false)), now).size, 1)
+    val fmt = { p: String, d: String, t: String -> "$p op $d kijkt $t" }
+    eq("regel: profiel op apparaat kijkt titel", L.watcherLine(ws[0], "dit apparaat", fmt), "Léon op iPhone van Léon kijkt NPO 1 · Journaal")
+    eq("regel: eigen apparaat", L.watcherLine(Build208Logic.Watcher("Pixel", "Kids", "Bluey", now, true), "dit apparaat", fmt), "Kids op dit apparaat kijkt Bluey")
+    eq("regel: leeg profiel en titel", L.watcherLine(ws[2], "dit apparaat", fmt), "dit apparaat op dit apparaat kijkt ?")
+    eq("lege lijst blijft leeg", L.activeWatchers(emptyList(), now), emptyList<Build208Logic.Watcher>())
+
     println(if (failures == 0) "Build208LogicTest: alle $checks controles geslaagd" else "Build208LogicTest: $failures van $checks controles mislukt")
     if (failures > 0) kotlin.system.exitProcess(1)
 }

@@ -83,9 +83,16 @@ private fun BusyAlertDialog208(a: Failover208.Alert) {
                 for (r in a.rows) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(tvs(10))) {
                         Text(r.serverName, color = Color.White, fontSize = tsp(15), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (r.status == Build208Logic.Status.BUSY) L("busy") else L("not available"),
+                        Text(if (r.status == Build208Logic.Status.BUSY) (L("busy") + Build208Logic.counts(r.max, r.active).let { if (it.isEmpty()) "" else " $it" }) else L("not available"),
                             color = if (r.status == Build208Logic.Status.BUSY) Theme.red else Theme.secondary, fontSize = tsp(14))
                     }
+                }
+            }
+            if (a.watchers.isNotEmpty() || a.noOtherDevice) {
+                Column(verticalArrangement = Arrangement.spacedBy(tvs(4))) {
+                    if (a.noOtherDevice) Text(L("No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr)."),
+                        color = Theme.secondary, fontSize = tsp(14))
+                    for (w in a.watchers) Text(w, color = Color.White, fontSize = tsp(14), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = tvs(8)), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),

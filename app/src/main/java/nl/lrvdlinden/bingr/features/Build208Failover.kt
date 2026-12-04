@@ -20,6 +20,27 @@ import kotlinx.coroutines.launch
  * Staat los van de streamlimiet van het Bingr-account (403 stream_limit, "Too many people are watching"): dat blijft
  * zoals het is, zie PlayerController.blockedByLimit en Account.streamStart.
  */
+/** Build 221 (punt 5): wanneer een eigen stream op een provider (server + gebruiker) voor het laatst is gestopt of vervangen. */
+object OwnStops208 {
+    private val stops = java.util.concurrent.ConcurrentHashMap<String, MutableList<Long>>()
+
+    private fun key(s: PlaylistSource) = "${Net.normalizedServer(s.serverURL)}|${s.username}"
+
+    fun note(item: PlayableItem) {
+        val src = Store.playlists.firstOrNull { it.id.equals(item.sourceID ?: Playlists.source?.id ?: "", ignoreCase = true) } ?: return
+        if (src.kind != PlaylistKind.XTREAM) return
+        val list = stops.getOrPut(key(src)) { java.util.Collections.synchronizedList(ArrayList()) }
+        val now = System.currentTimeMillis()
+        synchronized(list) { list.removeAll { now - it > Build208Logic.RELEASE_GRACE_MS * 2 }; list.add(now) }
+    }
+
+    /** Eigen streams op deze provider die de laatste ~60 s zijn gestopt of vervangen. */
+    fun recent(src: PlaylistSource): Int {
+        val list = stops[key(src)] ?: return 0
+        return synchronized(list) { Build208Logic.recentStops(list.toList(), System.currentTimeMillis()) }
+    }
+}
+
 object Failover208 {
     /** Korte banner na een geslaagde omleiding (verdwijnt vanzelf, blokkeert niets). */
     var banner by mutableStateOf<String?>(null); private set
@@ -35,6 +56,10 @@ object Failover208 {
         val itemTitle: String,
         val rows: List<Build208Logic.Row>,
         val somethingPlaying: Boolean,
+        /** build 221: "<profiel> op <apparaat> kijkt <titel>" voor wie nog kijkt (leeg = niemand of onbekend) */
+        val watchers: List<String> = emptyList(),
+        /** build 221: list_streams gelukt en geen enkel ander apparaat kijkt */
+        val noOtherDevice: Boolean = false,
         internal val retry: () -> Unit,
     )
 
@@ -65,7 +90,7 @@ object Failover208 {
         val src = sourceOf(serverID(item)) ?: return false
         if (src.kind != PlaylistKind.XTREAM) return false
         val c = ProviderLimit.cached(src) ?: return true
-        val busy = Build208Logic.isBusy(c.first.max, c.first.active, replacedOwn(src.id, replacing), keptOwn(src.id))
+        val busy = Build208Logic.isBusy(c.first.max, c.first.active, replacedOwn(src.id, replacing), keptOwn(src.id), OwnStops208.recent(src))
         return !Build208Logic.cacheUsable(c.second, busy)
     }
 
@@ -87,7 +112,8 @@ object Failover208 {
                     onBlocked()
                     retrying = false
                     val others = playsOnWhileTrying(replacing, knownBusy)
-                    alert = Alert(item.displayTitle, r.rows, others) { attempt(item, replacing, knownBusy, onBlocked, go) }
+                    val w = fetchWatchers()
+                    alert = Alert(item.displayTitle, r.rows, others, w?.first ?: emptyList(), w?.second ?: false) { attempt(item, replacing, knownBusy, onBlocked, go) }
                 }
             }
         }
@@ -105,16 +131,19 @@ object Failover208 {
         class Blocked(val rows: List<Build208Logic.Row>) : Result()
     }
 
-    private suspend fun resolve(item: PlayableItem, replacing: Boolean, knownBusy: Boolean): Result {
+    private suspend fun resolve(item: PlayableItem, replacing: Boolean, knownBusy: Boolean, second: Boolean = false): Result {
         if (item.stremio != null) return Result.Proceed
         val src = sourceOf(serverID(item)) ?: return Result.Proceed
         if (src.kind != PlaylistKind.XTREAM) return Result.Proceed
-        if (!knownBusy) {
-            val c = ProviderLimit.fresh(src) ?: return Result.Proceed       // onbekend: gewoon proberen
-            if (!Build208Logic.isBusy(c.max, c.active, replacedOwn(src.id, replacing), keptOwn(src.id))) return Result.Proceed
+        var origC: ProviderConnections? = null
+        if (!knownBusy || second) {
+            // build 221: de tweede ronde vraagt de provider opnieuw (zonder cache); ProviderLimit.fresh doet altijd een verse aanroep
+            origC = ProviderLimit.fresh(src)
+            if (origC == null) { if (!knownBusy) return Result.Proceed }       // onbekend: gewoon proberen
+            else if (!Build208Logic.isBusy(origC.max, origC.active, replacedOwn(src.id, replacing), keptOwn(src.id), OwnStops208.recent(src))) return Result.Proceed
         }
         // oorspronkelijke server is bezet: dezelfde titel op de andere servers zoeken, op volgorde
-        val original = Build208Logic.Candidate(src.id, src.name, hasTitle = true, busy = true)
+        val original = Build208Logic.Candidate(src.id, src.name, hasTitle = true, busy = true, max = origC?.max ?: 0, active = origC?.active ?: 0)
         val isReplay = item.id.contains("-cu-")
         val canSearch = Build208Logic.canSearchAlternatives(item.type.name, item.stremio != null, isReplay)
         val found = if (canSearch) alternatives(item, src) else emptyMap()
@@ -125,20 +154,45 @@ object Failover208 {
             val alt = found[p.id.lowercase()]
             var busy = false
             var play: PlayableItem? = null
+            var conn: ProviderConnections? = null
             if (alt != null) {
                 if (p.kind == PlaylistKind.XTREAM) {
-                    val c = ProviderLimit.fresh(p)
-                    busy = c != null && Build208Logic.isBusy(c.max, c.active, replacedOwn(p.id, replacing), keptOwn(p.id))
+                    conn = ProviderLimit.fresh(p)
+                    busy = conn != null && Build208Logic.isBusy(conn.max, conn.active, replacedOwn(p.id, replacing), keptOwn(p.id), OwnStops208.recent(p))
                 }
                 if (!busy) play = alt()                      // MAC-portal: pas nu de afspeellink aanmaken
             }
-            others += Build208Logic.Candidate(p.id, p.name, hasTitle = alt != null && (busy || play != null), busy = busy)
+            others += Build208Logic.Candidate(p.id, p.name, hasTitle = alt != null && (busy || play != null), busy = busy,
+                max = conn?.max ?: 0, active = conn?.active ?: 0)
             if (play != null) items[p.id] = play
             Build208Logic.pickNext(others, src.id)?.let { n ->
                 items[n.id]?.let { return Result.Redirect(it, original.name, n.name) }
             }
         }
-        return Result.Blocked(Build208Logic.report(original, others))
+        val rows = Build208Logic.report(original, others)
+        // logboek: alleen aantallen (actief/limiet) per server, nooit namen of adressen
+        android.util.Log.i("Bingr", "provider bezet, controle ${if (second) 2 else 1}: " +
+            rows.mapIndexed { i, r -> "server${i + 1} ${r.status.name.lowercase()} ${Build208Logic.counts(r.max, r.active)}".trim() }.joinToString("; "))
+        if (!second) {
+            // build 221: providers laten active_cons 30-60 s achterlopen: één verse tweede controle voor de melding
+            delay(Build208Logic.RECHECK_DELAY_MS)
+            return resolve(item, replacing, knownBusy, second = true)
+        }
+        return Result.Blocked(rows)
+    }
+
+    /** Build 221: wie van het account kijkt er nu (list_streams, korte time-out, fouten stil). null = onbekend. */
+    private suspend fun fetchWatchers(): Pair<List<String>, Boolean>? {
+        var list: Account.StreamList? = null
+        try { list = kotlinx.coroutines.withTimeoutOrNull(4_000) { Account.listStreams() } }
+        catch (e: CancellationException) { throw e } catch (_: Exception) { }
+        val l = list ?: return null
+        val now = System.currentTimeMillis()
+        val active = Build208Logic.activeWatchers(
+            l.streams.map { Build208Logic.Watcher(it.deviceName, it.profileName, it.title, it.lastPing, it.current) }, now)
+        val label = L("this device")
+        val lines = active.map { w -> Build208Logic.watcherLine(w, label) { p, d, t -> L("%@ on %@ is watching %@", p, d, t) } }
+        return lines to lines.isEmpty()
     }
 
     // MARK: dezelfde titel op andere servers (hergebruikt de "andere bronnen"-zoeklogica)
