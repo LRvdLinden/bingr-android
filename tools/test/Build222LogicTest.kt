@@ -1,5 +1,7 @@
 package nl.lrvdlinden.bingr
 
+import nl.lrvdlinden.bingr.Build222Logic.Failure as F
+
 // Build 222/223: foutcode, "server bereikt" en coulance voor een nieuw account (Build222Logic.kt). Draaien zonder Android:
 //   kotlinc app/src/main/java/nl/lrvdlinden/bingr/features/Build222Logic.kt tools/test/Build222LogicTest.kt -include-runtime -d /tmp/b222.jar
 //   java -jar /tmp/b222.jar
@@ -13,7 +15,6 @@ private fun eq(name: String, got: Any?, want: Any?) {
 
 fun main() {
     val L = Build222Logic
-    val F = Build222Logic.Failure
     val t0 = 1_800_000_000_000L
     val min = 60_000L
 
