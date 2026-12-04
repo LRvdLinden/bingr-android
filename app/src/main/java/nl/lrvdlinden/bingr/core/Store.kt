@@ -870,6 +870,7 @@ object Store {
         myList = if (found.isNotEmpty()) myList - found else myList + key(playlist, item)
         pwrite("mylist", myList)
         StateSync.profileDataChanged(activeProfileID)
+        TraktListSync221.requestSync()   // build 221: Mijn lijst <-> Trakt-kijklijst (alleen met Trakt-koppeling)
     }
     fun inMyList(playlist: String, item: String) =
         if (item.startsWith(Build141Feedback.MyListKeys.EXTERNAL)) myListKeys(playlist, item).isNotEmpty() else inSet(myList, playlist, item)

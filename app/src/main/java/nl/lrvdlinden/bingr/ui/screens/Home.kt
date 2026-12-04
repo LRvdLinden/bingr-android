@@ -188,6 +188,8 @@ private class HomeModel(val filter: Filter) {
     var forYou by mutableStateOf(emptyList<DetailTarget>())
     /** Build 140: geen kijkgeschiedenis in dit profiel → de rij heet "Populair" (populaire titels uit je bibliotheek). */
     var forYouPopular by mutableStateOf(false)
+    /** Build 221: met een Trakt-koppeling de rij "Populair" (populair op Trakt, uit je bibliotheek) onder de Top 10. */
+    var traktPopular by mutableStateOf(emptyList<DetailTarget>())
     /** Build 140: Nieuw op Bingr: laatst aan de bibliotheek (alle servers) toegevoegd, nieuwste eerst. */
     var newOnBingr by mutableStateOf(emptyList<DetailTarget>())
     /** Build 140: vaste selectie voor uitgelicht (om en om Voor jou en Nieuw op Bingr), wisselt om de 8 s. */
@@ -206,6 +208,7 @@ private class HomeModel(val filter: Filter) {
         if (trendingSeries.any { it.id !in seriesIDs }) trendingSeries = trendingSeries.filter { it.id in seriesIDs }
         if (forYou.any { !ok(it) }) forYou = forYou.filter { ok(it) }
         if (newOnBingr.any { !ok(it) }) newOnBingr = newOnBingr.filter { ok(it) }
+        if (traktPopular.any { !ok(it) }) traktPopular = traktPopular.filter { ok(it) }
         if (heroPool.any { !ok(it) }) heroPool = heroPool.filter { ok(it) }
     }
 
@@ -221,7 +224,7 @@ private class HomeModel(val filter: Filter) {
         val lib = Playlists.library
         if (lib.movies.isEmpty() && lib.series.isEmpty()) {
             hero = null; trendingMovies = emptyList(); trendingSeries = emptyList(); forYou = emptyList()
-            newOnBingr = emptyList(); heroPool = emptyList()
+            newOnBingr = emptyList(); heroPool = emptyList(); traktPopular = emptyList()
             return
         }
         // 0. wat niet (meer) in de gefilterde lijst staat weghalen
@@ -231,6 +234,7 @@ private class HomeModel(val filter: Filter) {
         val matcher = screensSafe { MatcherCache.matcher(lib, key) }
         applyTrending(lib, matcher, TrendingStore.cached(false, kidsProfile()), TrendingStore.cached(true, kidsProfile()))
         if (forYou.isEmpty()) setForYou(buildForYou(lib, false, matcher))
+        setTraktPopular(matcher, false)
         if (hero == null) hero = quickHero(lib)
         // build 140: Nieuw op Bingr (alle servers, uit de cache op dit apparaat), daarna de vaste selectie voor uitgelicht.
         // Build 141: eerst de actieve server; de andere servers komen op de achtergrond (NewOnBingr.version → [refreshNew])
@@ -244,6 +248,7 @@ private class HomeModel(val filter: Filter) {
         }
         applyTrending(lib, matcher, m, s)
         setForYou(buildForYou(lib, true, matcher))
+        setTraktPopular(matcher, true)
         updateHeroPool()
         prune(Playlists.library)
     }
@@ -333,6 +338,10 @@ private class HomeModel(val filter: Filter) {
      */
     private suspend fun buildForYou(lib: Library, useNetwork: Boolean, matcher: TitleMatcher?): Pair<List<DetailTarget>, Boolean> {
         if (!ForYou179.enabled) return emptyList<DetailTarget>() to false
+        // build 221: met een Trakt-koppeling de aanbevelingen van Trakt (uit je bibliotheek); anders (of te weinig treffers) onze eigen logica
+        traktTargets(matcher, useNetwork, false)?.let { found ->
+            if (Build221Logic.forYouFromTrakt(true, found.size)) return found.take(30) to false
+        }
         val old = buildForYou140(lib, useNetwork, matcher)
         if (Store.thumbs.values.none { it.value != 0 }) return old
         val liked = ForYou179.likedTargets(lib)
@@ -359,6 +368,28 @@ private class HomeModel(val filter: Filter) {
         val ranked = withContext(Dispatchers.Default) { ForYou179.rank(lib, watched, recLiked, recWatched) }
             .filter { t -> when (filter) { Filter.MOVIES -> !t.isSeries; Filter.SERIES -> t.isSeries; Filter.ALL -> true } }
         return if (ranked.isEmpty()) old else ranked to false
+    }
+
+    /**
+     * Build 221: titels uit je bibliotheek die bij de Trakt-lijst horen ([popular] = populair, anders de aanbevelingen),
+     * films en series om en om (op Films of Series alleen die soort); null zonder koppeling, zonder lijst of zonder matcher.
+     */
+    private suspend fun traktTargets(matcher: TitleMatcher?, useNetwork: Boolean, popular: Boolean): List<DetailTarget>? {
+        if (matcher == null || !TraktHome221.active()) return null
+        val l = (if (useNetwork) screensSafe { if (popular) TraktHome221.popularList() else TraktHome221.recommended() }
+                 else if (popular) TraktHome221.cachedPopular() else TraktHome221.cachedRecommended()) ?: return null
+        return withContext(Dispatchers.Default) {
+            val movies = if (filter != Filter.SERIES) matcher.movies(l.movies, 40).map { DetailTarget.MovieT(it) } else emptyList<DetailTarget>()
+            val series = if (filter != Filter.MOVIES) matcher.series(l.shows, 40).map { DetailTarget.SeriesT(it) } else emptyList<DetailTarget>()
+            Build221Logic.interleave(movies, series, moviesFirst = filter != Filter.SERIES)
+        }
+    }
+
+    /** Build 221: de rij "Populair" onder de Top 10 (alleen met Trakt); zonder koppeling of zonder treffers leeg. */
+    private suspend fun setTraktPopular(matcher: TitleMatcher?, useNetwork: Boolean) {
+        val list = traktTargets(matcher, useNetwork, true)?.take(Build221Logic.POPULAR_MAX)
+        if (list == null) { if (!TraktHome221.active() && traktPopular.isNotEmpty()) traktPopular = emptyList(); return }
+        if (list != traktPopular) traktPopular = list
     }
 
     private suspend fun buildForYou140(lib: Library, useNetwork: Boolean, matcher: TitleMatcher?): Pair<List<DetailTarget>, Boolean> {
@@ -997,6 +1028,10 @@ fun HomeScreen(filter: Filter) {
                             val list = model.trendingMovies
                             if (list.isNotEmpty()) Top10MoviesRow(if (kids) L("Top 10 kids movies") else L("Top 10 movies today"), rememberDeduped(list, HomeDedupe::movies))
                         }.also { shown(model.trendingMovies.isNotEmpty()) }
+                        // build 221: met Trakt gekoppeld de rij "Populair" direct onder de Top 10
+                        if (Build221Logic.showPopular(TraktHome221.active(), model.traktPopular.size)) item(key = "top10p") {
+                            LabeledTargetRow(L("Popular"), rememberDeduped(model.traktPopular, HomeDedupe::targets))
+                        }.also { shown(model.traktPopular.isNotEmpty()) }
                     }
                     // favoriete zenders (anders de laatst bekeken zenders)
                     "live" -> { if (filter == Filter.ALL && liveChannels.isNotEmpty()) item(key = "favs") {

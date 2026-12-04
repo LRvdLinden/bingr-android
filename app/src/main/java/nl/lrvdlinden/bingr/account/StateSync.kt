@@ -2126,6 +2126,8 @@ object StateSync {
             true
         } }
         if (!stillSame) return false
+        // build 221: Mijn lijst kan hier gewijzigd zijn (bijv. door Bingr Track): met Trakt gekoppeld meteen de kijklijst bijwerken
+        if (id == Store.activeProfileID) TraktListSync221.requestSync(fromRefresh = true)
         if (localOnly) return true
 
         val empty = merged.sets.values.all { it.isEmpty() } && merged.progress.isEmpty() && merged.history.isEmpty() &&
