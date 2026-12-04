@@ -60,9 +60,12 @@ fun ConnectRequiredScreen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(tvs(12)),
             ) {
-                Text(L("Connection required"), color = Color.White, fontSize = tsp(24), fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center)
-                Text(L("Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved."),
+                // build 223: bereikte de app de server wel (weigert of faalt), dan geen "Connect to the internet" maar een neutrale tekst
+                val reached = Entitlements.serverReached
+                Text(if (reached) L("Can't check your account") else L("Connection required"), color = Color.White, fontSize = tsp(24),
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(if (reached) L("Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.")
+                     else L("Bingr could not check your account for a while, so watching is paused. Connect to the internet and try again. Your servers, lists, profiles and settings are saved."),
                     color = Theme.secondary, fontSize = tsp(15), textAlign = TextAlign.Center)
                 error?.let { Text(it, color = Theme.red, fontSize = tsp(13), textAlign = TextAlign.Center) }
                 if (working) CircularProgressIndicator(color = Theme.red)
@@ -73,9 +76,15 @@ fun ConnectRequiredScreen() {
                     working = true; error = null
                     AppScope.launch {
                         val ok = runCatching { Entitlements.fetch() }.getOrDefault(false)
-                        if (!ok) error = L("No internet connection.")
+                        // build 223: de melding volgt de laatste fout: alleen "geen internet" als er echt geen verbinding was
+                        if (!ok && !Entitlements.serverReached) error = L("No internet connection.")
                         working = false
                     }
+                }
+                // build 223: korte foutcode in kleine tekst (geen tokens, adressen of persoonsgegevens)
+                Entitlements.failureCode?.let { c ->
+                    Text(L("Code: %@", c), color = Theme.secondary.copy(alpha = 0.7f), fontSize = tsp(11),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, textAlign = TextAlign.Center)
                 }
                 NetflixButton(L("Sign out"), Icons.AutoMirrored.Filled.Logout, kind = NetflixKind.SECONDARY,
                     modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)) { confirmSignOut = true }

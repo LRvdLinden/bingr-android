@@ -4,7 +4,7 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per versie (met het nieuwste buildnummer van die versie), ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
-## Versie 1.1.7 · Build 221
+## Versie 1.1.7 · Build 223
 _4 december 2026_
 
 ### iOS, iPadOS, tvOS, macOS, Android, Android TV en Website
@@ -19,6 +19,16 @@ _4 december 2026_
 - De melding Alle streams bezet verschijnt niet meer onterecht: een stream die je net zelf hebt gestopt of vervangen telt een minuut niet mee, pauze en laden tellen als jouw eigen stream en Bingr controleert een bezette server nog een keer vers voordat de melding komt. De melding toont nu per server hoeveel verbindingen bezet zijn en welk profiel op welk apparaat al kijkt.
 - De knop Mijn lijst herkent een titel nu ook als die onder een andere server staat of via Bingr Track is toegevoegd, en haalt hem bij uitzetten overal weer uit je lijst.
 - Opgelost: een titel in Mijn lijst, favorieten of Verder kijken waarvan de server is verwijderd, wordt nu ook op je andere servers teruggevonden als hij daar een paar tekens anders heet, een label voor de titel heeft (bijvoorbeeld ‘NF - ’) of als serie in plaats van film staat.
+
+### Android en Android TV
+
+**Verbeterd**
+
+- Het scherm Verbinding vereist onderscheidt nu geen verbinding van een server die weigert of faalt: bereikt Bingr de server wel, dan staat er geen Verbind met het internet meer, maar een neutrale melding, met onderaan een korte foutcode in kleine tekst (bijvoorbeeld 503 · entitlements) die ook in de diagnose voor support staat.
+
+**Opgelost**
+
+- Een nieuw account wordt niet meer vastgezet op het scherm Verbinding vereist als de server even niet goed antwoordt: bij een onbekende of tijdelijke serverfout kun je Bingr de eerste minuten gewoon gebruiken en probeert Bingr het op de achtergrond opnieuw. Bij een duidelijke weigering of zonder internet blijft het scherm staan.
 
 ## Versie 1.1.6 · Build 219
 _2 december 2026_

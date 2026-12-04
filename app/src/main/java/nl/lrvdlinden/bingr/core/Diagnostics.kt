@@ -356,6 +356,9 @@ object Diagnostics {
                 StateSync.lastSyncAt.takeIf { it > 0 }?.let { put("lastSync", iso(it)) }
                 StateSync.lastSyncOk?.let { put("lastSyncOk", it) }
                 Entitlements.current?.let { put("plan", if (it.isFree) "free" else "lifetime") }
+                // build 223: reden van het laatste mislukte ophalen van het toegangsrecht (korte code, geen persoonsgegevens) en coulance
+                Entitlements.failureCode?.let { put("accessError", it) }
+                if (Entitlements.graceActive) put("accessGrace", true)
                 put("pushEnabled", Push.active)
                 put("channels", lib.channels.size); put("movies", lib.movies.size); put("series", lib.series.size)
                 put("uptimeS", StartDiagnostics.uptimeMs() / 1000)
