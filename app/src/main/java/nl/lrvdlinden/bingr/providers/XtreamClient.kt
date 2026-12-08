@@ -190,13 +190,16 @@ class XtreamClient(source: PlaylistSource, val password: String) {
                 val s = saved[a]?.takeIf { it.ok } ?: return null
                 return readText(files.getValue(a), s.charset)
             }
-            fun cats(a: String): Map<String, String> = try {
-                categoryMap(Net.parse(text(a) ?: return emptyMap()).jItems)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                errors[a] = Build147Logic.Fetch.errorCode(e.javaClass.simpleName, e.message, (e as? StatusException)?.code)
-                emptyMap()
+            fun cats(a: String): Map<String, String> {
+                try {
+                    val t = text(a) ?: return emptyMap()
+                    return categoryMap(Net.parse(t).jItems)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    errors[a] = Build147Logic.Fetch.errorCode(e.javaClass.simpleName, e.message, (e as? StatusException)?.code)
+                    return emptyMap()
+                }
             }
             val lc = cats("get_live_categories"); val vc = cats("get_vod_categories"); val sc = cats("get_series_categories")
             val other = L("Other")
