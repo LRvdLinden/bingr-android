@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -128,17 +129,76 @@ class XtreamClient(source: PlaylistSource, val password: String) {
     }
 
     /**
-     * Live, films en series in één keer (parallel); omzetten op Dispatchers.Default. Series-info pas bij openen ([episodes]).
-     * Build 148: elke lijst wordt meteen na het ophalen omgezet en de ruwe JSON daarna losgelaten (niet eerst alle zes de
-     * ruwe lijsten tegelijk in het geheugen, dan pas omzetten). [onFetched] = alle lijsten zijn binnen (einde van "ophalen").
+     * Build 225: uitkomst van [library]: [library] = null betekent "ongewijzigd" (alle zes de downloads zijn gelijk aan die van
+     * de vorige geslaagde import, de bewaarde catalogus geldt nog); [stored] = wat na een geslaagd wegschrijven bewaard mag
+     * worden (null = niets bewaren: een lijst mislukt of fouten bij het inlezen).
      */
-    suspend fun library(onFetched: () -> Unit = {}, hidden: ((String) -> Boolean)? = null): Library = withContext(Dispatchers.Default) {
-        coroutineScope {
-            val arrived = java.util.concurrent.atomic.AtomicInteger(0)
-            fun got() { if (arrived.incrementAndGet() == 3) runCatching { onFetched() } }
-            val lc = async { categoryMap(list("get_live_categories")) }
-            val vc = async { categoryMap(list("get_vod_categories")) }
-            val sc = async { categoryMap(list("get_series_categories")) }
+    class Imported(val library: Library?, val stored: Build225Logic.Fingerprint.Stored?)
+
+    private suspend fun download(action: String, dest: java.io.File): Http.Saved? {
+        val u = api(action) ?: return null
+        return try {
+            val r = Http.save(u, dest)
+            if (!r.ok) throw Net.statusError(r.code, r.head)
+            errors.remove(action)
+            r
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            errors[action] = Build147Logic.Fetch.errorCode(e.javaClass.simpleName, e.message, (e as? StatusException)?.code)
+            null
+        }
+    }
+
+    private fun readText(f: java.io.File, charset: String): String {
+        val cs = runCatching { java.nio.charset.Charset.forName(charset) }.getOrDefault(Charsets.UTF_8)
+        var s = String(f.readBytes(), cs)
+        if (s.isNotEmpty() && s[0] == '\uFEFF') s = s.substring(1)
+        return s
+    }
+
+    /**
+     * Live, films en series in één keer; omzetten op Dispatchers.Default. Series-info pas bij openen ([episodes]).
+     * Build 148: elke lijst wordt na het ophalen omgezet en de ruwe JSON daarna losgelaten. [onFetched] = alle lijsten zijn binnen
+     * (einde van "ophalen").
+     *
+     * Build 225: de zes lijsten (drie categorieën, drie streamlijsten) gaan parallel naar tijdelijke bestanden (met een SHA-256
+     * tijdens het downloaden, niets in het geheugen). Zijn alle zes gelijk aan [prior], is [signature] gelijk en staat de bewaarde
+     * catalogus er nog ([cachePresent]) en is het niet [force] (handmatig vernieuwen), dan wordt er niets ingelezen
+     * ([Imported.library] = null). Anders worden de lijsten uit de bestanden ingelezen: bij grote servers of weinig geheugen
+     * één lijst tegelijk (piekgeheugen = de grootste lijst, niet de som), anders parallel.
+     */
+    suspend fun library(
+        onFetched: () -> Unit = {}, hidden: ((String) -> Boolean)? = null,
+        signature: String, prior: Build225Logic.Fingerprint.Stored?, cachePresent: Boolean, force: Boolean,
+    ): Imported = withContext(Dispatchers.Default) {
+        val F = Build225Logic.Fingerprint
+        val dir = java.io.File(AppState.appContext.cacheDir, "catalog225")
+        // restanten van een eerder afgebroken download opruimen
+        runCatching { dir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3_600_000L) it.delete() } }
+        val tag = System.nanoTime().toString(36)
+        val files = F.ACTIONS.associateWith { java.io.File(dir, "$tag-$it.json") }
+        try {
+            val saved = coroutineScope {
+                F.ACTIONS.map { a -> a to async(Dispatchers.IO) { download(a, files.getValue(a)) } }.associate { (a, d) -> a to d.await() }
+            }
+            onFetched()
+            val hashes = F.ACTIONS.associateWith { a -> saved[a]?.takeIf { it.ok }?.sha256 }
+            if (F.unchanged(prior, hashes, signature, cachePresent, force)) return@withContext Imported(null, prior)
+
+            fun text(a: String): String? {
+                val s = saved[a]?.takeIf { it.ok } ?: return null
+                return readText(files.getValue(a), s.charset)
+            }
+            fun cats(a: String): Map<String, String> = try {
+                categoryMap(Net.parse(text(a) ?: return emptyMap()).jItems)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                errors[a] = Build147Logic.Fetch.errorCode(e.javaClass.simpleName, e.message, (e as? StatusException)?.code)
+                emptyMap()
+            }
+            val lc = cats("get_live_categories"); val vc = cats("get_vod_categories"); val sc = cats("get_series_categories")
             val other = L("Other")
             val liveExt = if (preferHLS) "m3u8" else "ts"
             // build 149: streamend per item inlezen (alleen de nodige velden, geen JSON-boom van de hele lijst); items uit
@@ -146,28 +206,23 @@ class XtreamClient(source: PlaylistSource, val password: String) {
             val skipL = hidden?.let { Build149Logic.Skip(it) }
             val skipM = hidden?.let { Build149Logic.Skip(it) }
             val skipS = hidden?.let { Build149Logic.Skip(it) }
-            val ch = async { val t = listText("get_live_streams"); got(); streamLive(t, lc.await(), other, liveExt, skipL) }
-            val mv = async { val t = listText("get_vod_streams"); got(); streamVod(t, vc.await(), other, skipM) }
-            val se = async { val t = listText("get_series"); got(); streamSeries(t, sc.await(), other, skipS) }
+            val total = F.ACTIONS.sumOf { saved[it]?.bytes ?: 0L }
+            val parallel = Build225Logic.Import.parallel(total, Runtime.getRuntime().maxMemory(), Device225.low)
+            val gate = kotlinx.coroutines.sync.Semaphore(if (parallel) 3 else 1)
+            val (channels, movies, series) = coroutineScope {
+                val ch = async { gate.withPermit { streamLive(text("get_live_streams"), lc, other, liveExt, skipL) } }
+                val mv = async { gate.withPermit { streamVod(text("get_vod_streams"), vc, other, skipM) } }
+                val se = async { gate.withPermit { streamSeries(text("get_series"), sc, other, skipS) } }
+                Triple(ch.await(), mv.await(), se.await())
+            }
             val hg = LinkedHashMap<String, Int>()
-            val channels = ch.await(); val movies = mv.await(); val series = se.await()
             skipL?.counts?.forEach { (g, n) -> hg["live|$g"] = n }
             skipM?.counts?.forEach { (g, n) -> hg["movie|$g"] = n }
             skipS?.counts?.forEach { (g, n) -> hg["series|$g"] = n }
-            Library(channels = channels, movies = movies, series = series, hiddenGroups = hg)
-        }
-    }
-
-    /** Build 149: ruwe tekst van een lijst (een mislukte lijst = null, met de foutcode in [errors]). */
-    private suspend fun listText(action: String): String? {
-        val u = api(action) ?: return null
-        return try {
-            Net.text(u).also { errors.remove(action) }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            errors[action] = Build147Logic.Fetch.errorCode(e.javaClass.simpleName, e.message, (e as? StatusException)?.code)
-            null
+            Imported(Library(channels = channels, movies = movies, series = series, hiddenGroups = hg),
+                F.stored(signature, hashes, clean = errors.isEmpty()))
+        } finally {
+            files.values.forEach { runCatching { it.delete() } }
         }
     }
 

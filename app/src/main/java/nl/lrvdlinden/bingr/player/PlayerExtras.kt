@@ -107,7 +107,8 @@ object ChannelPreview {
         job = AppScope.launch {
             // build 56: pas starten als de focus ~1,2 s stilstaat en er niet (meer) gescrold wordt; een nieuwe
             // stream starten (netwerk, decoder, nieuwe surface) tijdens het scrollen gaf haperingen
-            delay(1_200)
+            // build 225: op een apparaat met weinig geheugen later (3,5 s): minder decoder- en netwerkwerk tijdens het bladeren
+            delay(Build225Logic.Device.previewDelayMs(Device225.low))
             UserActivity.awaitIdle(1_000)
             if (pending != c.id || AppState.playing != null) return@launch
             val url = runCatching { Playlists.resolve(Playables.channel(c, null)) }.getOrNull()

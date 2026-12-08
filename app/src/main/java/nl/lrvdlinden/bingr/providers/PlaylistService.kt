@@ -125,6 +125,20 @@ object Playlists {
                 .drop(1).collect { applyCustomizations() }
         }
         AppScope.launch { runCatching { AgeRatings.preload() } }
+        // build 225: een veranderde catalogus die wachtte (gebruiker zat in Live TV, de gids of de speler) toepassen zodra hij
+        // daar weg is (even rustig afwachten, zodat het wisselen van tabblad zelf niet stokt) en als de app naar de achtergrond gaat
+        AppScope.launch {
+            snapshotFlow { busy225() }.collectLatest { busy ->
+                if (!busy && queued != null) { kotlinx.coroutines.delay(800); flushQueued225(backgrounded = false) }
+            }
+        }
+        AppScope.launch {
+            runCatching {
+                androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, e ->
+                    if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) flushQueued225(backgrounded = true)
+                })
+            }
+        }
         // nieuwe IMDb- of TMDB-classificaties binnen → leeftijdsfilter opnieuw toepassen
         AppScope.launch {
             snapshotFlow { Metadata.version to AgeRatings.version }.drop(1).debounce(3_000).collect {
@@ -149,6 +163,7 @@ object Playlists {
         Store.activePlaylistID = p.id
         // build 145: een andere server (of opnieuw laden) stopt een lopend bijwerken van de vorige keuze
         autoGen++
+        dropQueued()   // build 225: een wachtende bibliotheek hoort bij de vorige keuze
         // screenshotmodus (alleen de screenshot-build): de demobibliotheek, zonder cache of netwerk
         if (Screenshots.isActive) { error = null; setRaw(ScreenshotDemo.library); return }
         stalker = if (p.kind == PlaylistKind.STALKER) StalkerClient(p) else null
@@ -274,8 +289,9 @@ object Playlists {
                     }
                     if (!current()) break@servers
                     if (order.size > 1) refreshStatus = L("Refreshing %@ (%d of %d)…", p.name, i + 1, order.size)
-                    val ok = if (p.id == source?.id) withTimeoutOrNull(180_000) { refresh(p, showSpinner = false) } ?: false
-                        else AllServers.heavy { refreshOther(p) }
+                    // build 225: force = false: is er niets veranderd sinds de vorige geslaagde import, dan niets inlezen
+                    val ok = if (p.id == source?.id) withTimeoutOrNull(180_000) { refresh(p, showSpinner = false, force = false) } ?: false
+                        else AllServers.heavy { refreshOther(p, force = false) }
                     refreshedThisLaunch += p.id.lowercase(java.util.Locale.ROOT)
                     if (ok) any = true
                 }
@@ -335,8 +351,11 @@ object Playlists {
         return { g -> g in hidden || (merged[g]?.let { it in hidden } == true) }
     }
 
-    /** true = gelukt. */
-    suspend fun refresh(s: PlaylistSource, showSpinner: Boolean): Boolean {
+    /**
+     * true = gelukt. [force] (standaard) = altijd inlezen; automatisch bijwerken geeft false: is alles gelijk aan de vorige
+     * geslaagde import (build 225), dan wordt er niets ingelezen, gepubliceerd, weggeschreven of opgeruimd en volgt alleen de gids.
+     */
+    suspend fun refresh(s: PlaylistSource, showSpinner: Boolean, force: Boolean = true): Boolean {
         if (Screenshots.isActive) return true
         if (showSpinner) isLoading = true
         val background = !showSpinner && source?.id == s.id
@@ -344,19 +363,29 @@ object Playlists {
         // build 148: fasen van dit bijwerken (ophalen, inlezen, indexeren, toepassen, bewaren) voor de diagnose
         val rec = UpdateLog.begin(s)
         try {
-            val fetched = fetch(s, rec = rec)
+            val fp = Fetch225(force)
+            val fetched = fetch(s, rec = rec, fp = fp)
+            if (fp.unchanged) {
+                // build 225: alle zes de lijsten gelijk aan de vorige geslaagde import: niets inlezen, publiceren, wegschrijven of
+                // opruimen; alleen de gids (apart, zoals bij het automatisch verversen van de gids)
+                AutoRefresh179.markFull(s.id)
+                UpdateLog.finish(rec, "ok")
+                runCatching { refreshEpg(s) }
+                return true
+            }
             // build 179: wat er de vorige keer stond (de open server uit het geheugen, anders de bewaarde lijst)
             val before = if (source?.id == s.id && !rawLibrary.isEmpty) rawLibrary
                 else withContext(Dispatchers.IO) { runCatching { readCatalog(s) }.getOrNull() }
             // build 141: eerst wegschrijven, dan de gids van schijf gebruiken (DiskEpg) in plaats van de hele gids in het
             // geheugen te houden; lukt het schrijven niet, dan zoals vroeger in het geheugen
-            writeCacheNow(s, fetched)
+            writeCacheNow(s, fetched, fp = fp.stored)
             UpdateLog.phase(rec, "save")
             val lib = if (fetched.epg.isEmpty()) fetched
-                else withContext(Dispatchers.IO) { CatalogFiles.openEpg(cachePaths(s), Http.json) }?.let { fetched.copy(epg = it) } ?: fetched
+                else withContext(Dispatchers.IO) { openDiskEpg(s) }?.let { fetched.copy(epg = it) } ?: fetched
             UpdateLog.phase(rec, "index")
             if (source?.id == s.id) {
-                StartDiagnostics.task("apply") { setRaw(lib) }
+                // build 225: alleen publiceren als de lijst echt anders is, en niet midden in Live TV, de gids of de speler
+                publish225(s, lib)
                 saveSplashPosters(lib)
                 // toepassen = filteren (op de achtergrond) tot de nieuwe lijst er staat
                 withTimeoutOrNull(60_000) { while (isFiltering) kotlinx.coroutines.delay(50) }
@@ -380,13 +409,15 @@ object Playlists {
     }
 
     /** Inhoud van server [s] ophalen van het netwerk (zonder cache en zonder de stand van de actieve server te wijzigen). */
-    private suspend fun fetch(s: PlaylistSource, quiet: Boolean = false, rec: UpdateLog.Rec? = null): Library {
+    private suspend fun fetch(s: PlaylistSource, quiet: Boolean = false, rec: UpdateLog.Rec? = null, fp: Fetch225? = null): Library {
         // build 141: belastingmodus (alleen de rooktest-build): nepcatalogus in plaats van het netwerk
         if (StressMode.isActive) return StressMode.fetch(s).also { UpdateLog.phase(rec, "parse") }
         // build 147 (diagnose): per soort vastleggen wat er geleverd is of waarom niet (zonder URL of namen)
         val errs = HashMap<String, String>()
         return try {
-            fetchFrom(s, quiet, errs, rec).also {
+            fetchFrom(s, quiet, errs, rec, fp).also {
+                // build 225: ongewijzigd = niets ingelezen (geen aantallen om te loggen)
+                if (fp?.unchanged == true) return@also
                 UpdateLog.phase(rec, "parse")
                 // build 149: geleverd = ingelezen + niet ingelezen (verborgen categorieën)
                 FetchLog.delivered(s.id, it.channels.size + it.hiddenCount("live"), it.movies.size + it.hiddenCount("movie"),
@@ -401,7 +432,7 @@ object Playlists {
         }
     }
 
-    private suspend fun fetchFrom(s: PlaylistSource, quiet: Boolean, errs: MutableMap<String, String>, rec: UpdateLog.Rec? = null): Library {
+    private suspend fun fetchFrom(s: PlaylistSource, quiet: Boolean, errs: MutableMap<String, String>, rec: UpdateLog.Rec? = null, fp: Fetch225? = null): Library {
         fun status(t: String) { if (!quiet) loadingText = t }
         val password = Store.secret(s.passwordKey) ?: ""
         var lib: Library
@@ -425,7 +456,15 @@ object Playlists {
                 val x = XtreamClient(s, password)
                 x.authenticate()
                 status(L("Fetching live TV, movies and series…"))
-                lib = x.library(onFetched = { UpdateLog.phase(rec, "fetch") }, hidden = hiddenPredicate(s))
+                // build 225: downloads vergelijken met die van de vorige geslaagde import (alleen hashes, nooit loggen)
+                val imported = x.library(onFetched = { UpdateLog.phase(rec, "fetch") }, hidden = hiddenPredicate(s),
+                    signature = fingerprintSignature(s, x),
+                    prior = Build225Logic.Fingerprint.decode(Prefs.string(Build225Logic.Fingerprint.prefKey(s.id))),
+                    cachePresent = cachePaths(s).core.let { it.exists() && it.length() > 2 }, force = fp == null || fp.force)
+                fp?.stored = imported.stored
+                val got = imported.library
+                if (got == null) { fp?.unchanged = true; return Library() }
+                lib = got
                 UpdateLog.phase(rec, "parse")
                 errs.putAll(x.kindErrors())
                 val epg = Net.urlValue(s.epgURL) ?: x.xmltvURL
@@ -502,15 +541,23 @@ object Playlists {
     private fun markFetch(p: PlaylistSource) = Prefs.put(fetchKey(p), System.currentTimeMillis().toString())
 
     /** Build 130: een andere server (niet de actieve) nu verversen, stil en met een time-out. true = gelukt. */
-    internal suspend fun refreshOther(p: PlaylistSource): Boolean {
+    internal suspend fun refreshOther(p: PlaylistSource, force: Boolean = true): Boolean {
         val rec = UpdateLog.begin(p)
         return try {
             markFetch(p)
-            val lib = withTimeoutOrNull(AllServersLogic.FETCH_TIMEOUT) { fetch(p, quiet = true, rec = rec) }
+            val fp = Fetch225(force)
+            val lib = withTimeoutOrNull(AllServersLogic.FETCH_TIMEOUT) { fetch(p, quiet = true, rec = rec, fp = fp) }
+            if (lib != null && fp.unchanged) {
+                // build 225: niets veranderd (zie [refresh]): alleen de gids
+                AutoRefresh179.markFull(p.id)
+                UpdateLog.finish(rec, "ok")
+                runCatching { refreshEpg(p) }
+                return true
+            }
             // build 179: wat er de vorige keer stond, voor het opruimen van verwijderde titels
             val before = if (lib != null) withContext(Dispatchers.IO) { runCatching { readCatalog(p) }.getOrNull() } else null
             // build 141: meteen wegschrijven (niet in een losse taak die de catalogus nog vasthoudt terwijl het volgende begint)
-            if (lib != null) { writeCacheNow(p, lib); UpdateLog.phase(rec, "save") }
+            if (lib != null) { writeCacheNow(p, lib, fp = fp.stored); UpdateLog.phase(rec, "save") }
             if (lib != null) { AutoRefresh179.markFull(p.id); withContext(Dispatchers.Main) { Cleanup179.afterRefresh(p, before, lib) } }
             UpdateLog.finish(rec, if (lib != null) "ok" else "failed")
             lib != null
@@ -584,10 +631,16 @@ object Playlists {
                 ?: return false
             val epg = XMLTVParser.load(url, back = catchupBack(core.channels))
             if (epg.isEmpty()) return false
-            writeCacheNow(p, core.copy(epg = epg))
+            // build 225: staat de catalogus op schijf, dan alleen de gids vervangen (de catalogus en de bewaarde vingerafdrukken
+            // blijven zoals ze zijn); anders zoals voorheen alles wegschrijven
+            val epgOnly = cachePaths(p).exists && withContext(Dispatchers.IO) {
+                runCatching { synchronized(cacheWriteLock) { CatalogFiles.writeEpg(epg, cachePaths(p), Http.json) } }.isSuccess
+            }
+            if (!epgOnly) writeCacheNow(p, core.copy(epg = epg), fp = Build225Logic.Fingerprint.decode(Prefs.string(Build225Logic.Fingerprint.prefKey(p.id))))
             if (source?.id == p.id && !rawLibrary.isEmpty) {
-                val disk = withContext(Dispatchers.IO) { CatalogFiles.openEpg(cachePaths(p), Http.json) }
-                withContext(Dispatchers.Main) { if (source?.id == p.id) setRaw(rawLibrary.copy(epg = disk ?: epg)) }
+                val disk = withContext(Dispatchers.IO) { openDiskEpg(p) }
+                // build 225: de nieuwe gids verschijnt niet midden in Live TV, de gids of de speler
+                withContext(Dispatchers.Main) { if (source?.id == p.id && !rawLibrary.isEmpty) publish225(p, rawLibrary.copy(epg = disk ?: epg)) }
             }
             AutoRefresh179.markEpg(p.id)
             true
@@ -619,12 +672,80 @@ object Playlists {
 
     // MARK: aanpassingen toepassen
 
-    private fun setRaw(lib: Library) {
+    private fun setRaw(lib: Library, quiet: Boolean = false) {
         // build 141: een vervangen gids op schijf straks dichtdoen
         if (rawLibrary.epg !== lib.epg) retireEpg(rawLibrary.epg)
         source?.id?.let { if (lib.channels.isNotEmpty()) CatchupLog178.note(it, lib.channels) }   // build 178
         rawLibrary = lib
-        applyCustomizations()
+        // build 225: [quiet] = zelfde titels en zenders (alleen de gids is nieuw): niets leegmaken, identiteit van de lijsten houden
+        applyCustomizations(quiet = quiet)
+    }
+
+    // MARK: build 225: publiceren alleen als de lijst echt anders is, en niet midden in Live TV, de gids of de speler
+
+    private class Queued(val sourceID: String, val lib: Library, val sinceMs: Long)
+    private var queued: Queued? = null
+    private var queueTimer: Job? = null
+
+    private fun busy225(): Boolean = Build225Logic.Publish.isBusy(
+        tab = if (AppState.stage == AppState.Stage.MAIN) Ui225.tab else 0,
+        playing = AppState.playing != null, multiview = AppState.showMultiview)
+
+    /** De gids op schijf van een bibliotheek die nooit op het scherm kwam sluiten (niet als hij nog in gebruik is). */
+    private fun discardEpg(lib: Library) {
+        val d = lib.epg as? DiskEpg ?: return
+        if (!d.sharesSource(rawLibrary.epg) && !d.sharesSource(library.epg)) d.close()
+    }
+
+    private fun dropQueued() {
+        val q = queued ?: return
+        queued = null
+        queueTimer?.cancel(); queueTimer = null
+        discardEpg(q.lib)
+    }
+
+    /**
+     * Een nieuw opgehaalde bibliotheek van de open server tonen. Zelfde titels, zenders en gids als wat er staat: niets doen.
+     * Anders direct toepassen, behalve als de gebruiker in Live TV, de gids of de speler zit: dan wacht de laatste versie
+     * ([queued]) tot hij daar weg is, de app naar de achtergrond gaat of er [Build225Logic.Publish.MAX_QUEUE_MS] voorbij is.
+     * Op de main thread aanroepen.
+     */
+    private suspend fun publish225(s: PlaylistSource, lib: Library) {
+        val cur = rawLibrary
+        val P = Build225Logic.Publish
+        val same = withContext(Dispatchers.Default) {
+            P.sameList(cur.channels, lib.channels) && P.sameList(cur.movies, lib.movies) && P.sameList(cur.series, lib.series) &&
+                cur.hiddenGroups == lib.hiddenGroups
+        }
+        if (source?.id != s.id) { discardEpg(lib); return }
+        // intussen iets anders op het scherm gekomen: niet vergelijken met wat er toen stond
+        val sameContent = same && rawLibrary === cur
+        val toShow = if (sameContent) lib.copy(channels = cur.channels, movies = cur.movies, series = cur.series) else lib
+        when (P.decide(sameContent, sameEpg = cur.epg === lib.epg, currentEmpty = cur.isEmpty, busy = busy225())) {
+            Build225Logic.Publish.Action.SKIP -> dropQueued()
+            Build225Logic.Publish.Action.APPLY -> { dropQueued(); StartDiagnostics.task("apply") { setRaw(toShow, quiet = sameContent) } }
+            Build225Logic.Publish.Action.QUEUE -> {
+                dropQueued()
+                queued = Queued(s.id, toShow, android.os.SystemClock.elapsedRealtime())
+                queueTimer = AppScope.launch {
+                    kotlinx.coroutines.delay(P.MAX_QUEUE_MS)
+                    flushQueued225(backgrounded = false)
+                }
+            }
+        }
+    }
+
+    /** Een wachtende bibliotheek toepassen als dat mag (zie [Build225Logic.Publish.mayFlush]). */
+    private fun flushQueued225(backgrounded: Boolean) {
+        val q = queued ?: return
+        val waited = android.os.SystemClock.elapsedRealtime() - q.sinceMs
+        if (!Build225Logic.Publish.mayFlush(busy225(), backgrounded, waited)) return
+        queued = null
+        queueTimer?.cancel(); queueTimer = null
+        if (source?.id != q.sourceID) { discardEpg(q.lib); return }
+        val cur = rawLibrary
+        val sameContent = cur.channels === q.lib.channels && cur.movies === q.lib.movies && cur.series === q.lib.series
+        StartDiagnostics.task("apply") { setRaw(q.lib, quiet = sameContent) }
     }
 
     /** Alles wat het filteren nodig heeft, als losse waarden — zodat het op de achtergrond kan (grote lijsten). */
@@ -1207,6 +1328,7 @@ object Playlists {
         episodeCache = emptyMap()
         error = null
         isFiltering = false
+        dropQueued()   // build 225
         retireEpg(rawLibrary.epg)
         rawLibrary = Library()
         library = Library()
@@ -1255,12 +1377,12 @@ object Playlists {
         if (paths.exists) {
             val core = CatalogFiles.readCore(paths.core, Http.json) ?: return null
             // build 141: de gids blijft op schijf en wordt per zender gelezen (DiskEpg), niet alles in het geheugen
-            return core.copy(epg = CatalogFiles.openEpg(paths, Http.json) ?: emptyMap())
+            return core.copy(epg = openDiskEpg(p) ?: emptyMap())
         }
         val legacy = CatalogFiles.readLegacy(cacheFile(p), Http.json) ?: return null
         val ok = runCatching { synchronized(cacheWriteLock) { CatalogFiles.write(legacy, paths, Http.json); cacheFile(p).delete() } }.isSuccess
         if (!ok) return legacy
-        return legacy.copy(epg = CatalogFiles.openEpg(paths, Http.json) ?: legacy.epg)
+        return legacy.copy(epg = openDiskEpg(p) ?: legacy.epg)
     }
 
     /**
@@ -1309,14 +1431,44 @@ object Playlists {
         synchronized(cacheWriteLock) { cachePaths(p).delete(); CatalogFiles.writeLegacy(lib, cacheFile(p), Http.json) }
     }
 
-    /** Build 141: zoals [writeCache], maar wachtend tot het bestand er staat. */
-    private suspend fun writeCacheNow(p: PlaylistSource, lib: Library, notify: Boolean = true) {
+    /**
+     * Build 141: zoals [writeCache], maar wachtend tot het bestand er staat.
+     * Build 225: [fp] = de vingerafdrukken van de lijsten die zojuist zijn ingelezen; die worden pas bewaard als het
+     * wegschrijven gelukt is. Zonder [fp] (een andere schrijver, bijv. een andere soort server) worden de bewaarde
+     * vingerafdrukken gewist: ze horen dan niet meer bij wat er op schijf staat.
+     */
+    private suspend fun writeCacheNow(p: PlaylistSource, lib: Library, notify: Boolean = true, fp: Build225Logic.Fingerprint.Stored? = null) {
         val ok = withContext(Dispatchers.IO) {
             runCatching { synchronized(cacheWriteLock) { CatalogFiles.write(lib, cachePaths(p), Http.json); cacheFile(p).delete() } }.isSuccess
         }
-        if (ok) rememberSkipped(p, lib)
+        if (ok) { rememberSkipped(p, lib); rememberFingerprint(p, fp) } else forgetFingerprint(p)
         if (ok && notify) withContext(Dispatchers.Main) { catalogVersion++ }
     }
+
+    // MARK: build 225: vingerafdrukken van de laatste geslaagde import (klein, alleen op dit apparaat)
+
+    private fun rememberFingerprint(p: PlaylistSource, fp: Build225Logic.Fingerprint.Stored?) {
+        if (fp == null) forgetFingerprint(p) else Prefs.put(Build225Logic.Fingerprint.prefKey(p.id), Build225Logic.Fingerprint.encode(fp))
+    }
+    private fun forgetFingerprint(p: PlaylistSource) {
+        val k = Build225Logic.Fingerprint.prefKey(p.id)
+        if (Prefs.has(k)) Prefs.remove(k)
+    }
+
+    /** Alles wat bepaalt hoe de lijsten van deze Xtream-server worden ingelezen (zie [Build225Logic.Fingerprint.signature]). */
+    private fun fingerprintSignature(s: PlaylistSource, x: XtreamClient): String {
+        val hidden = Store.hiddenCategoryNames(s.id)
+        val merged = Store.customizations[s.id]?.merged ?: emptyMap()
+        return Build225Logic.Fingerprint.signature(
+            appBuild = BuildConfig.VERSION_CODE, other = L("Other"), liveExt = if (x.preferHLS) "m3u8" else "ts",
+            credentials = listOf(x.server, x.username, x.password),
+            hidden = hidden, mergedIntoHidden = merged.filter { (_, to) -> to in hidden },
+        )
+    }
+
+    /** De gids op schijf openen, met een kleinere cache op een apparaat met weinig geheugen. */
+    private fun openDiskEpg(p: PlaylistSource): DiskEpg? =
+        CatalogFiles.openEpg(cachePaths(p), Http.json, Build225Logic.Device.epgCacheSize(Device225.low))
 
     private fun writeCache(p: PlaylistSource, lib: Library, notify: Boolean = true) {
         AppScope.launch(Dispatchers.IO) {
@@ -1327,6 +1479,7 @@ object Playlists {
                     cacheFile(p).delete()
                 }
                 rememberSkipped(p, lib)
+                forgetFingerprint(p)   // build 225: een andere schrijver: de bewaarde vingerafdrukken kloppen niet meer
                 // build 130: pas als het bestand er staat (nieuwe tijd), zodat de achtergrond de nieuwe cache leest
                 if (notify) withContext(Dispatchers.Main) { catalogVersion++ }
             }
@@ -1339,7 +1492,7 @@ object Playlists {
         AppScope.launch { kotlinx.coroutines.delay(60_000); if (!d.sharesSource(rawLibrary.epg) && !d.sharesSource(library.epg)) d.close() }
     }
 
-    fun clearCache(p: PlaylistSource) { runCatching { cacheFile(p).delete(); cachePaths(p).delete() } }
+    fun clearCache(p: PlaylistSource) { runCatching { cacheFile(p).delete(); cachePaths(p).delete() }; forgetFingerprint(p) }
 
     // MARK: posters voor de intro
 

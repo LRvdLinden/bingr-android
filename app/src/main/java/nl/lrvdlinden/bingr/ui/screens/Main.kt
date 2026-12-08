@@ -110,6 +110,9 @@ fun MainScreen() {
     }
     // 5 (Mijn Bingr) is geen tabblad meer maar kan wel open staan (via het profielmenu)
     val current = if (tab == 5 || tabs.any { it.id == tab }) tab else 0
+    // build 225: waar de gebruiker is (een veranderde catalogus verschijnt niet midden in Live TV, de gids of de speler)
+    androidx.compose.runtime.SideEffect { Ui225.tab = current }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Ui225.tab = 0 } }
     /** Tabblad kiezen; Mijn Bingr opent dan altijd op het overzicht. */
     fun select(id: Int) {
         if (id == 5) MyBingrNav.page = MyBingrPage.ROOT

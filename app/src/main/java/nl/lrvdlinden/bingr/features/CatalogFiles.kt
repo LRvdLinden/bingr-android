@@ -57,23 +57,45 @@ object CatalogFiles {
         val tIdx = File(dir, p.index.name + tag)
         val tCore = File(dir, p.core.name + tag)
         try {
-            val index = LinkedHashMap<String, List<Long>>(lib.epg.size * 2)
-            tEpg.outputStream().buffered(64 * 1024).use { out ->
-                var at = 0L
-                for ((k, list) in lib.epg) {
-                    if (list.isEmpty()) continue
-                    val bytes = json.encodeToString(programs, list).toByteArray(Charsets.UTF_8)
-                    out.write(bytes)
-                    index[k] = listOf(at, bytes.size.toLong())
-                    at += bytes.size
-                }
-            }
-            tIdx.writeText(json.encodeToString(indexSer, index))
+            writeEpgTemp(lib.epg, tEpg, tIdx, json)
             tCore.outputStream().buffered(64 * 1024).use { json.encodeToStream(Core.serializer(), Core(lib.channels, lib.movies, lib.series, lib.hiddenGroups), it) }
             replace(tEpg, p.epg); replace(tIdx, p.index); replace(tCore, p.core)
         } finally {
             tEpg.delete(); tIdx.delete(); tCore.delete()
         }
+    }
+
+    /**
+     * Build 225: alleen de gids (bestand en index) vervangen; de catalogus (`lib-<id>.json`) en zijn tijd blijven zoals ze zijn.
+     * Voor het apart verversen van de gids: de catalogus hoeft dan niet opnieuw gelezen en weggeschreven te worden.
+     */
+    fun writeEpg(epg: Map<String, List<EPGProgram>>, p: Paths, json: Json) {
+        val dir = p.core.parentFile ?: return
+        dir.mkdirs()
+        val tag = "." + System.nanoTime() + ".tmp"
+        val tEpg = File(dir, p.epg.name + tag)
+        val tIdx = File(dir, p.index.name + tag)
+        try {
+            writeEpgTemp(epg, tEpg, tIdx, json)
+            replace(tEpg, p.epg); replace(tIdx, p.index)
+        } finally {
+            tEpg.delete(); tIdx.delete()
+        }
+    }
+
+    private fun writeEpgTemp(epg: Map<String, List<EPGProgram>>, tEpg: File, tIdx: File, json: Json) {
+        val index = LinkedHashMap<String, List<Long>>(epg.size * 2)
+        tEpg.outputStream().buffered(64 * 1024).use { out ->
+            var at = 0L
+            for ((k, list) in epg) {
+                if (list.isEmpty()) continue
+                val bytes = json.encodeToString(programs, list).toByteArray(Charsets.UTF_8)
+                out.write(bytes)
+                index[k] = listOf(at, bytes.size.toLong())
+                at += bytes.size
+            }
+        }
+        tIdx.writeText(json.encodeToString(indexSer, index))
     }
 
     private fun replace(tmp: File, target: File) {

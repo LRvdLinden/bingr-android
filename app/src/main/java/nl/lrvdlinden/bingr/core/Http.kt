@@ -60,6 +60,50 @@ object Http {
         }
     }
 
+    /**
+     * Build 225: antwoord van [save]. [sha256] = vingerafdruk (hex) van de ontvangen bytes, [charset] uit Content-Type
+     * (standaard UTF-8), [head] = begin van het antwoord bij een foutstatus (voor de foutmelding).
+     */
+    class Saved(val code: Int, val sha256: String, val bytes: Long, val charset: String, val head: String = "") {
+        val ok: Boolean get() = code in 200..299
+    }
+
+    /**
+     * Build 225: GET naar een bestand in plaats van een String (grote Xtream-lijsten: tientallen MB), met een SHA-256 over de
+     * bytes tijdens het binnenhalen. Zo staat er tijdens het downloaden niets in het geheugen en kan er vergeleken worden met
+     * de vorige keer voordat er iets ingelezen wordt. Bij een foutstatus wordt [dest] niet geschreven. Nooit loggen (de URL
+     * bevat inloggegevens).
+     */
+    suspend fun save(url: String, dest: java.io.File, headers: Map<String, String> = emptyMap()): Saved = withContext(Dispatchers.IO) {
+        val b = Request.Builder().url(url).header("User-Agent", USER_AGENT)
+        headers.forEach { (k, v) -> b.header(k, v) }
+        client.newCall(b.build()).execute().use { r ->
+            val body = r.body
+            if (!r.isSuccessful || body == null) {
+                return@use Saved(r.code, "", 0, "UTF-8", runCatching { r.peekBody(400).string().take(200) }.getOrDefault(""))
+            }
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            try {
+                dest.parentFile?.mkdirs()
+                dest.outputStream().buffered(64 * 1024).use { out ->
+                    body.byteStream().use { ins ->
+                        val buf = ByteArray(32 * 1024)
+                        while (true) {
+                            val n = ins.read(buf)
+                            if (n < 0) break
+                            md.update(buf, 0, n); out.write(buf, 0, n); total += n
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                runCatching { dest.delete() }
+                throw e
+            }
+            Saved(r.code, Build225Logic.Fingerprint.hex(md.digest()), total, body.contentType()?.charset()?.name() ?: "UTF-8")
+        }
+    }
+
     suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String {
         val r = request(url, headers = headers)
         if (!r.ok) throw HttpException(r.code, "HTTP ${r.code}")

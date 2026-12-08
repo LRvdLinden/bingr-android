@@ -21,7 +21,8 @@ class BingrApplication : Application(), ImageLoaderFactory {
         .okHttpClient { Http.client.newBuilder().addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder().header("User-Agent", Http.USER_AGENT).build())
         }.addInterceptor(NetEngine.imageInterceptor).build() }   // build 176: via Cronet als dat kan
-        .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.20).build() }
+        // build 225: op een apparaat met weinig geheugen een kleinere afbeeldingscache (10% i.p.v. 20%)
+        .memoryCache { MemoryCache.Builder(this).maxSizePercent(Build225Logic.Device.imageCacheShare(Device225.of(this))).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("image_cache")).maxSizeBytes(200L * 1024 * 1024).build() }
         .respectCacheHeaders(false)
         .crossfade(false)

@@ -105,8 +105,9 @@ object AutoRefresh179 {
                     shown = true
                     Playlists.setAutoStatus(if (work.size > 1) L("Refreshing %@ (%d of %d)…", p.name, i + 1, work.size) else L("Updating…"))
                     if (a == "full") {
-                        if (p.id == Playlists.source?.id) withTimeoutOrNull(180_000) { Playlists.refresh(p, showSpinner = false) }
-                        else { AllServers.heavy { Playlists.refreshOther(p) }; others = true }
+                        // build 225: force = false: niets veranderd sinds de vorige geslaagde import = niets inlezen
+                        if (p.id == Playlists.source?.id) withTimeoutOrNull(180_000) { Playlists.refresh(p, showSpinner = false, force = false) }
+                        else { AllServers.heavy { Playlists.refreshOther(p, force = false) }; others = true }
                     } else Playlists.refreshEpg(p)
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
@@ -150,7 +151,7 @@ object AutoRefresh179 {
         if (Playlists.isLoading || Playlists.refreshingAll || Playlists.updatingAll || job?.isActive == true) return@withContext
         for (p in Store.playlists.toList()) {
             when (action(p)) {
-                "full" -> runCatching { AllServers.heavy { Playlists.refreshOther(p) } }
+                "full" -> runCatching { AllServers.heavy { Playlists.refreshOther(p, force = false) } }
                 "epg" -> runCatching { Playlists.refreshEpg(p) }
                 else -> {}
             }
