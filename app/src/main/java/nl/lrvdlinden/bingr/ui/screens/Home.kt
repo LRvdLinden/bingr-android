@@ -1192,7 +1192,7 @@ private fun BingrTVRow() {
         val keys = rememberKeys(list) { it.id }
         // het BingrTV-logo als kop; de volgorde is die van het beheer; tikken opent de serie zoals op het tabblad Series
         MediaRow(L("BingrTV"), onSeeAll = { openCategory(L("BingrTV"), list.map { DetailTarget.SeriesT(it) }) },
-            titleContent = { BingrTVLogo(tvs(24)) }) {
+            titleContent = { BingrTVLogo(with(androidx.compose.ui.platform.LocalDensity.current) { Theme.titleSize.toDp() }) }) {   // even hoog als de rijtitels
             keyedItems(list, keys) { s -> SeriesPoster(s) }
         }
     }
