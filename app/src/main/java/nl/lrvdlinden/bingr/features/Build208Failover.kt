@@ -87,6 +87,7 @@ object Failover208 {
     /** Heeft deze start een controle nodig? Alleen Xtream (daar staat de limiet), en niet als de verse cache al zegt dat er plek is. */
     fun needsCheck(item: PlayableItem, replacing: Boolean = true): Boolean {
         if (item.stremio != null) return false
+        if (BingrTV.isID(item.id)) return false   // build 226: BingrTV komt niet van de provider
         val src = sourceOf(serverID(item)) ?: return false
         if (src.kind != PlaylistKind.XTREAM) return false
         val c = ProviderLimit.cached(src) ?: return true

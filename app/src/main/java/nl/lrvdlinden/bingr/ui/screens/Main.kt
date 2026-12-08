@@ -121,6 +121,8 @@ fun MainScreen() {
     // profielmenu (build 72): naar Mijn Bingr / Instellingen / Account en apparaten / Profielen beheren
     // build 128: één lijst over alle servers (achtergrond: andere servers, meta, verhuizen)
     LaunchedEffect(Unit) { if (!Screenshots.isActive) AllServers.start() }
+    // build 226: BingrTV: lijst bij de start van de app, en opnieuw als er een server bij komt of het profiel wisselt
+    LaunchedEffect(Store.playlists.size, Store.activeProfileID) { if (!Screenshots.isActive) BingrTV.refresh() }
     // build 128: categorieën aan/uit per profiel (eenmalige migratie van de keuzes per server)
     // build 140: daarna naar de account-set (ingelogd: vastgelegd na de eerste sync, zie StateSync)
     LaunchedEffect(Store.profiles.size) {

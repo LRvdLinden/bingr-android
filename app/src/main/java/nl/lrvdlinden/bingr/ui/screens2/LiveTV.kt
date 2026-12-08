@@ -74,6 +74,8 @@ private const val S2_FAV_KEY = "@fav"
 private const val S2_RECENT_KEY = "@recent"
 private const val S2_ALL_KEY = "*"
 private const val S2_EVENTS_KEY = "@events"
+/** Build 226: BingrTV (eigen video's van Bingr), met het logo in de categoriebalk */
+private const val S2_BTV_KEY = "@bingrtv"
 /** Build 171: radiozenders */
 private const val S2_RADIO_KEY = "@radio"
 /** Collectie als groep: voorvoegsel + id */
@@ -85,6 +87,7 @@ private fun s2LiveGroupTitle(g: String): String = when {
     g == Build194Logic.GROUP_KEY -> L("Catch-up")
     g == S2_ALL_KEY -> L("All channels")
     g == S2_EVENTS_KEY -> L("Events")
+    g == S2_BTV_KEY -> L("BingrTV")
     g == S2_RADIO_KEY -> L("Radio")
     g.startsWith(S2_COLLECTION_PREFIX) -> (Collections.byID(g.removePrefix(S2_COLLECTION_PREFIX))?.name ?: "")
     else -> ContentLanguage.categoryTitle(g)
@@ -139,15 +142,20 @@ fun LiveTVScreen() {
     // build 171: radio als eigen groep (mini-speler onderaan, speelt door op de achtergrond)
     val hasRadio = remember(libKey) { lib.channels.any { Radio.isRadio(it) } }
     val pinnedCats = Store.pinnedCategories
+    // build 226: BingrTV als categorie (alleen met een server, nooit in een kinderprofiel, en als de schakelaar aan staat)
+    LaunchedEffect(Unit) { BingrTV.refresh() }
+    val btvOn = BingrTV.visible
+    val btvItems = BingrTV.items
     // build 194: Terugkijken als eigen groep: zenders met catch-up van deze server plus die van andere servers uit Favorieten/Recent
     val catchupChannels: List<Channel> = remember(libKey, Store.favorites, Store.recentChannels, pid, AllServers.version) {
         val others = (Store.favorites + Store.recentChannels).filterNot { AllServersLogic.sameServer(AllServersLogic.serverOf(it), pid) }.distinct()
         Build194Logic.channels(lib.channels, AllServers.channels(others, pid) { null }, { (it.sourceID ?: pid) + "|" + it.id }, { it.catchupDays })
     }
-    val groups = remember(libKey, events.isNotEmpty(), channelCollections, hasRadio, pinnedCats, catchupChannels.isNotEmpty()) {
+    val groups = remember(libKey, events.isNotEmpty(), channelCollections, hasRadio, pinnedCats, catchupChannels.isNotEmpty(), btvOn) {
         listOf(S2_ALL_KEY, S2_FAV_KEY, S2_RECENT_KEY) + (if (Build194Logic.showGroup(catchupChannels.size)) listOf(Build194Logic.GROUP_KEY) else emptyList()) +
             (if (hasRadio) listOf(S2_RADIO_KEY) else emptyList()) +
             (if (events.isNotEmpty()) listOf(S2_EVENTS_KEY) else emptyList()) +
+            (if (btvOn) listOf(S2_BTV_KEY) else emptyList()) +
             channelCollections.map { S2_COLLECTION_PREFIX + it.id } +
             // build 171: vastgepinde categorieën bovenaan
             Build171Logic.ProfileSets.pinnedFirst(mergedGroups.keys.toList(), pinnedCats) { g ->
@@ -166,8 +174,9 @@ fun LiveTVScreen() {
                 .filterIsInstance<CollectionEntry.C>().map { it.channel }
         }
     }
-    val channels: List<Channel> = remember(libKey, current, favorites, recents, pid, events, collectionChannels, AllServers.version, catchupChannels) {
+    val channels: List<Channel> = remember(libKey, current, favorites, recents, pid, events, collectionChannels, AllServers.version, catchupChannels, btvItems) {
         when {
+            current == S2_BTV_KEY -> BingrTV.channels()
             current == Build194Logic.GROUP_KEY -> catchupChannels
             // build 128: favorieten en recente zenders van alle servers (andere servers spelen daar, zonder te wisselen)
             current == S2_FAV_KEY -> lib.channels.filter { Store.isFavorite(pid, it.id) } +   // server-id hoofdletterongevoelig
@@ -213,6 +222,8 @@ fun LiveTVScreen() {
     val searchPending = searching && found?.first != query
 
     fun play(c: Channel) {
+        // build 226: BingrTV-video: gewone video vanaf het begin (geen zappen, geen gids)
+        if (BingrTV.isChannel(c)) { BingrTV.play(c); return }
         if (Radio.isRadio(c)) { Radio.play(c); return }
         if (c.sourceID != null) { AllServers.playChannel(c, visible, if (current == S2_FAV_KEY) AllServers.Field.FAVORITES else AllServers.Field.RECENT); return }
         Store.pushRecentChannel(pid, c.id)
@@ -298,7 +309,14 @@ fun LiveTVScreen() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(groups) { g ->
                     val sel = g == current && !searching
-                    Text(s2LiveGroupTitle(g), color = if (sel) Color.Black else Color.White, fontSize = tsp(13),
+                    if (g == S2_BTV_KEY) {
+                        // build 226: het BingrTV-logo in de categoriebalk (donkere letters op de witte gekozen chip)
+                        Box(Modifier.focusLift(1.05f) { pickGroup(g) }.clip(RoundedCornerShape(50))
+                            .background(if (sel) Color.White else Theme.elevated)
+                            .padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            BingrTVLogo(18.dp, onLight = sel)
+                        }
+                    } else Text(s2LiveGroupTitle(g), color = if (sel) Color.Black else Color.White, fontSize = tsp(13),
                         fontWeight = FontWeight.SemiBold, maxLines = 1,
                         modifier = Modifier.focusLift(1.05f) { pickGroup(g) }.clip(RoundedCornerShape(50))
                             .background(if (sel) Color.White else Theme.elevated)
@@ -395,7 +413,9 @@ private fun S2TVGroupItem(title: String, selected: Boolean, onClick: () -> Unit)
         Box(Modifier.width(5.dp).height(26.dp).clip(RoundedCornerShape(50))
             .background(if (selected) Theme.red else Color.Transparent))
         Spacer(Modifier.width(12.dp))
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // build 226: BingrTV met zijn logo (donkere letters op de witte gefocuste rij)
+        if (title == L("BingrTV")) BingrTVLogo(22.dp, onLight = focused)
+        else Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = when { focused -> Color.Black; selected -> Color.White; else -> Theme.secondary })
     }
 }
@@ -515,6 +535,9 @@ private fun S2ChannelRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
                 Box(Modifier.widthIn(max = tvs(220)).clip(RoundedCornerShape(2.dp))) { ProgressBar(now.progress) }
+            } else if (BingrTV.isChannel(channel)) {
+                // build 226: geen gids: de titel staat hierboven, hieronder "BingrTV"
+                Text(L("BingrTV"), color = Color.White.copy(alpha = 0.8f), fontSize = tsp(12), maxLines = 1)
             }
             if (next != null) {
                 Spacer(Modifier.height(2.dp))

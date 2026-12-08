@@ -1070,6 +1070,8 @@ fun HomeScreen(filter: Filter) {
                             shown(all.isNotEmpty())
                         }
                     }
+                    // build 226: BingrTV: eigen rij op het tabblad Series (niet in kinderprofielen, zie BingrTV.visible)
+                    "btv" -> if (filter == Filter.SERIES && BingrTV.visible) item(key = "btv") { BingrTVRow() }
                     // eigen collecties (build 51)
                     else -> if (key.startsWith("collection:")) {
                         val c = Collections.byID(key.removePrefix("collection:"))
@@ -1101,7 +1103,7 @@ fun HomeScreen(filter: Filter) {
                 if (autoTiles) placeTiles()
             } else {
                 // build 141: Nieuw op Bingr op de plek van "Nieuw toegevoegd"
-                listOf("continue", "mylist", "streaming", "foryou", "top10").forEach { section(it) }
+                listOf("continue", "btv", "mylist", "streaming", "foryou", "top10").forEach { section(it) }
                 layoutRows.filter { it.visible && it.key.startsWith("collection:") }.forEach { section(it.key) }
                 section("categories")
             }
@@ -1165,6 +1167,14 @@ private fun SeriesRow(title: String, items: List<Series>, all: List<Series>?, my
     MediaRow(title, onSeeAll = all?.let { list -> { openCategory(title, list.map { DetailTarget.SeriesT(it) }) } }) {
         keyedItems(items, keys) { s -> SeriesPoster(s, myList) }
     }
+}
+
+/** Build 226: de rij "BingrTV" op het tabblad Series: per video één serie met één aflevering. */
+@Composable
+private fun BingrTVRow() {
+    LaunchedEffect(Unit) { BingrTV.refresh() }   // links bijna verlopen: vernieuwen
+    val list = remember(BingrTV.items, Store.playlists.size, Store.activeProfileID) { BingrTV.series() }
+    if (list.isNotEmpty()) SeriesRow(L("BingrTV"), list, list)
 }
 
 @Composable

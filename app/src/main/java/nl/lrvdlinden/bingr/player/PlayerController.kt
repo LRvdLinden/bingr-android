@@ -266,7 +266,8 @@ class PlayerController(item: PlayableItem) {
         stopped = false
         // nieuwe titel of zender (ook zappen en de volgende aflevering): stream_start; herverbinden niet
         // build 171: een download afspelen telt niet als stream (zoals op Apple)
-        if (!isPreview && streamItemID != item.id && !Downloads.isOffline(url)) beginStream()
+        // build 226: BingrTV is eigen content van Bingr en telt niet mee voor de streamlimiet van het account
+        if (!isPreview && streamItemID != item.id && !Downloads.isOffline(url) && !BingrTV.isID(item.id)) beginStream()
         if (contentInfo == null && !isPreview) contentInfo = ContentLanguage.of(item)
         // build 179: een onthouden engine voor deze stream begint (engineFirst)
         val exo = forceExo ?: Build179Logic.Engine.first(listOf(if (prefersExo(url, live = isLive)) "exo" else "vlc", "exo", "vlc").distinct(),
@@ -900,7 +901,7 @@ class PlayerController(item: PlayableItem) {
      * Geeft het Unit terug, dan wordt er niets getoond.
      */
     private fun scrobble(action: Trakt.Scrobble, progress: Double, announce: Boolean = false) {
-        if (isPreview) return
+        if (isPreview || BingrTV.isID(item.id)) return   // build 226: BingrTV staat niet op Trakt
         val itm = item
         AppScope.launch {
             // wel gekoppeld maar niet meedoen (ander profiel dan het hoofdprofiel, geen Lifetime, uitgezet): zeggen waarom,
@@ -936,7 +937,7 @@ class PlayerController(item: PlayableItem) {
 
     /** Na minstens een minuut kijken komt het in de kijkgeschiedenis van dit profiel. */
     private fun recordHistory() {
-        if (isPreview || recordedHistory || watchedSeconds < 60) return
+        if (isPreview || recordedHistory || watchedSeconds < 60 || BingrTV.isID(item.id)) return   // build 226: BingrTV niet in de geschiedenis
         recordedHistory = true
         val it = item
         // build 128: meta (titel, serie + seizoen/aflevering) voor Verder kijken over alle servers
@@ -955,6 +956,7 @@ class PlayerController(item: PlayableItem) {
         lastSaved = System.currentTimeMillis()
         val it = item
         if (isPreview || it.type == MediaType.LIVE || it.channelID != null || it.id.contains("-cu-") || duration <= 60) return
+        if (BingrTV.isID(it.id)) return   // build 226: BingrTV: geen voortgang, gezien-status of Trakt
         // gezien: bijna uitgekeken, of alleen de aftiteling nog over — per profiel, ook zonder Trakt
         // build 154: één grens (Build154Logic.Threshold); de inhoudssleutels gelden op alle servers, en Trakt krijgt
         // het via de blijvende wachtrij (als de scrobble-stop het niet al als gezien telde)

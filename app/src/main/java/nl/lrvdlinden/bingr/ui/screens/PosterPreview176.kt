@@ -34,7 +34,7 @@ object CardPreview {
     fun key(t: DetailTarget): String = "${t.sourceID ?: Playlists.source?.id ?: ""}|${if (t.isSeries) "s" else "m"}|${t.id}"
 
     fun allowed(t: DetailTarget): Boolean =
-        !Screenshots.isActive && !DiscoverItem.isExternal(t.id) &&
+        !Screenshots.isActive && !DiscoverItem.isExternal(t.id) && !BingrTV.isID(t.id) &&
             PosterPreview.allowed(locked = Locks.titleLocked(t), kidsBlocked = Store.activeProfile?.kids == true)
 
     suspend fun trailer(t: DetailTarget): String? {

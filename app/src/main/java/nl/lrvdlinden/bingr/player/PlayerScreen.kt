@@ -827,6 +827,8 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
         } else EngineView(player, Modifier.fillMaxSize())
         // kinderprofiel (build 59): geen beeld zolang de leeftijdscontrole nog loopt (ExoPlayer buffert al)
         if (player.holdingForAge) Box(Modifier.fillMaxSize().background(Color.Black))
+        // build 226: BingrTV: watermerk rechtsboven, sessie-events en een verse link bij een geweigerde link
+        BingrTVPlayerHooks(player)
 
         if (!inPiP && !isTV) {
             // vegen omhoog/omlaag = zappen binnen de groep (live)

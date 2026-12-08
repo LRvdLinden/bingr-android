@@ -513,6 +513,8 @@ fun SettingsScreen() {
                     S2Toggle(L("Show Live TV"), showLive) { showLive = it; Prefs.put("ui.showLive", it) }
                     S2Toggle(L("Show Movies"), showMovies) { showMovies = it; Prefs.put("ui.showMovies", it) }
                     S2Toggle(L("Show Series"), showSeries) { showSeries = it; Prefs.put("ui.showSeries", it) }
+                    // build 226: BingrTV (eigen video's van Bingr in Live TV en Series); alleen met een server en niet in een kinderprofiel
+                    if (BingrTV.settingAvailable) S2Toggle(L("BingrTV"), BingrTV.enabled, subtitle = L("Videos from Bingr in Live TV and Series.")) { BingrTV.enabled = it }
                     // build 179: rij "Voor jou" op Home (per apparaat)
                     S2Toggle(L("For you"), forYouOn, subtitle = L("A row on Home based on what you watch and your thumbs up and down.")) {
                         forYouOn = it; ForYou179.enabled = it

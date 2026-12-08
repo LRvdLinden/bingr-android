@@ -1431,7 +1431,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "لا يشاهد أي جهاز آخر في حسابك حاليًا، ومع ذلك يفيد مزوّدك بأن الاتصال مشغول (قد يكون حسابًا آخر أو تطبيقًا خارج Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "وصل Bingr إلى الخادم لكنه لم يتمكن من تأكيد حسابك الآن. غالبًا ما يكون ذلك مؤقتًا. حاول مرة أخرى بعد قليل. خوادمك وقوائمك وملفاتك الشخصية وإعداداتك محفوظة.",
   "Can't check your account": "تعذّر التحقق من حسابك",
-  "Code: %@": "الرمز: %@"
+  "Code: %@": "الرمز: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "فيديوهات من Bingr في البث المباشر ومسلسلات."
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2865,7 +2867,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Kein anderes Gerät deines Kontos schaut gerade; dein Anbieter meldet die Verbindung trotzdem als belegt (es kann ein anderes Konto oder eine App außerhalb von Bingr sein).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr hat den Server erreicht, konnte dein Konto aber gerade nicht bestätigen. Das ist meist vorübergehend. Versuche es gleich noch einmal. Deine Server, Listen, Profile und Einstellungen bleiben gespeichert.",
   "Can't check your account": "Konto kann nicht geprüft werden",
-  "Code: %@": "Code: %@"
+  "Code: %@": "Code: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Videos von Bingr in Live-TV und Serien."
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4299,7 +4303,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Ningún otro dispositivo de tu cuenta está viendo contenido; aun así, tu proveedor indica que la conexión está ocupada (puede ser otra cuenta o una app ajena a Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr llegó al servidor, pero ahora no pudo confirmar tu cuenta. Normalmente es algo temporal. Inténtalo de nuevo en un momento. Tus servidores, listas, perfiles y ajustes están guardados.",
   "Can't check your account": "No se puede comprobar tu cuenta",
-  "Code: %@": "Código: %@"
+  "Code: %@": "Código: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Vídeos de Bingr en TV en directo y Series."
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5733,7 +5739,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Aucun autre appareil de ton compte ne regarde ; ton fournisseur indique pourtant que la connexion est occupée (il peut s'agir d'un autre compte ou d'une app extérieure à Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr a joint le serveur, mais n'a pas pu confirmer votre compte pour le moment. C'est généralement temporaire. Réessayez dans un instant. Vos serveurs, listes, profils et réglages sont conservés.",
   "Can't check your account": "Impossible de vérifier votre compte",
-  "Code: %@": "Code : %@"
+  "Code: %@": "Code : %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Des vidéos de Bingr dans TV en direct et Séries."
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7167,7 +7175,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nessun altro dispositivo del tuo account sta guardando; il provider segnala comunque la connessione come occupata (potrebbe essere un altro account o un'app esterna a Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr ha raggiunto il server, ma al momento non è riuscito a confermare il tuo account. Di solito è temporaneo. Riprova tra un momento. I tuoi server, le liste, i profili e le impostazioni sono salvati.",
   "Can't check your account": "Impossibile verificare il tuo account",
-  "Code: %@": "Codice: %@"
+  "Code: %@": "Codice: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Video di Bingr in TV in diretta e Serie."
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8602,7 +8612,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Geen ander apparaat van je account kijkt; de provider meldt toch dat de verbinding bezet is (het kan een ander account of een app van buiten Bingr zijn).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr bereikte de server, maar kon je account nu niet bevestigen. Dit is meestal tijdelijk. Probeer het zo meteen opnieuw. Je servers, lijsten, profielen en instellingen blijven bewaard.",
   "Can't check your account": "Account kan niet gecontroleerd worden",
-  "Code: %@": "Code: %@"
+  "Code: %@": "Code: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Video's van Bingr in Live TV en Series."
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -10036,7 +10048,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Żadne inne urządzenie Twojego konta nie ogląda; dostawca mimo to zgłasza, że połączenie jest zajęte (może to być inne konto lub aplikacja spoza Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr połączył się z serwerem, ale w tej chwili nie mógł potwierdzić Twojego konta. Zwykle jest to chwilowe. Spróbuj ponownie za moment. Twoje serwery, listy, profile i ustawienia są zapisane.",
   "Can't check your account": "Nie można sprawdzić Twojego konta",
-  "Code: %@": "Kod: %@"
+  "Code: %@": "Kod: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Filmy od Bingr w TV na żywo i Serialach."
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11470,7 +11484,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Nenhum outro dispositivo da tua conta está a ver; mesmo assim, o teu fornecedor indica que a ligação está ocupada (pode ser outra conta ou uma app fora do Bingr).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "O Bingr chegou ao servidor, mas não conseguiu confirmar a tua conta neste momento. Isto costuma ser temporário. Tenta novamente daqui a pouco. Os teus servidores, listas, perfis e definições ficam guardados.",
   "Can't check your account": "Não foi possível verificar a tua conta",
-  "Code: %@": "Código: %@"
+  "Code: %@": "Código: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Vídeos da Bingr em TV em direto e Séries."
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12904,7 +12920,9 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "Hesabındaki başka hiçbir cihaz izlemiyor; sağlayıcın yine de bağlantının meşgul olduğunu bildiriyor (başka bir hesap veya Bingr dışındaki bir uygulama olabilir).",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr sunucuya ulaştı ancak hesabını şu anda doğrulayamadı. Bu genellikle geçicidir. Birazdan tekrar dene. Sunucuların, listelerin, profillerin ve ayarların kayıtlı kalır.",
   "Can't check your account": "Hesabın kontrol edilemiyor",
-  "Code: %@": "Kod: %@"
+  "Code: %@": "Kod: %@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Bingr'dan videolar, Canlı TV ve Diziler içinde."
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14338,6 +14356,8 @@
   "No other device of your account is watching; your provider still reports the connection as busy (it may be another account or an app outside Bingr).": "你的账户上没有其他设备在观看；但提供商仍显示连接已被占用（可能是其他账户或 Bingr 之外的应用）。",
   "Bingr reached the server, but it couldn't confirm your account right now. This is usually temporary. Try again in a moment. Your servers, lists, profiles and settings are saved.": "Bingr 已连接到服务器，但目前无法确认你的账户。这通常是暂时的，请稍后再试。你的服务器、列表、个人资料和设置都已保存。",
   "Can't check your account": "无法验证你的账户",
-  "Code: %@": "代码：%@"
+  "Code: %@": "代码：%@",
+  "BingrTV": "BingrTV",
+  "Videos from Bingr in Live TV and Series.": "Bingr 的视频，显示在直播和剧集中。"
  }
 }
