@@ -113,7 +113,7 @@ fun main() {
 
     // --- lokaal: voortgang, Verder kijken en Mijn lijst
     val L = Build226Logic.Local
-    fun e(id: String, f: Double, at: Long, title: String = "T") = L.Entry(id, f, f * 600.0, at, title, "https://x/c.jpg")
+    fun e(id: String, f: Double, at: Long, title: String = "T") = Build226Logic.Local.Entry(id, f, f * 600.0, at, title, "https://x/c.jpg")
     eq("sleutel", L.PREF_KEY, "bingrtv_local_v1")
     eq("gezien vanaf 95%", L.isWatched(0.95), true)
     eq("94% is niet gezien", L.isWatched(0.94), false)
@@ -147,7 +147,7 @@ fun main() {
     eq("Mijn lijst: nieuwste voorop", mine, listOf("b", "a"))
     eq("Mijn lijst: dubbel telt een keer", L.setListed(mine, "a", true), listOf("a", "b"))
     eq("Mijn lijst: eruit", L.setListed(mine, "b", false), listOf("a"))
-    val st = L.State(listOf(L.Entry("btv:l:a", 0.4, 240.5, 1234L, "Titel met\ttab", "https://x/c.jpg"), L.Entry("btv:e:b", 0.2, 120.0, 99L, "", null)), listOf("b", "a"))
+    val st = Build226Logic.Local.State(listOf(Build226Logic.Local.Entry("btv:l:a", 0.4, 240.5, 1234L, "Titel met\ttab", "https://x/c.jpg"), Build226Logic.Local.Entry("btv:e:b", 0.2, 120.0, 99L, "", null)), listOf("b", "a"))
     val back = L.decode(L.encode(st))
     eq("opslag: voortgang terug", back.progress.map { it.id to it.fraction }, listOf("btv:l:a" to 0.4, "btv:e:b" to 0.2))
     eq("opslag: positie en tijd", back.progress[0].position to back.progress[0].updated, 240.5 to 1234L)
