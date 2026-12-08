@@ -70,6 +70,8 @@
                 <!-- build 176: Watch Next-rij (bingr://continue?id=&src=&title=&profile=) en het preview-kanaal (bingr://open) -->
                 <data android:scheme="bingr" android:host="continue" />
                 <data android:scheme="bingr" android:host="open" />
+                <!-- build 227: BingrTV-serie: bingr://bingrtv?id=<uuid> -->
+                <data android:scheme="bingr" android:host="bingrtv" />
             </intent-filter>
             <!-- Build 120: app link uit de e-mail van Bingr: https://bingr.online/titel/?type=&id=&q=&y=
                  (geverifieerd via https://bingr.online/.well-known/assetlinks.json; eigen filter, zodat autoVerify alleen

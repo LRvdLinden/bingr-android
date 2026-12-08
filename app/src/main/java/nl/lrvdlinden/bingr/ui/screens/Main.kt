@@ -186,6 +186,21 @@ fun MainScreen() {
         AppScope.launch { openTitleLink(link, active.id) }
     }
 
+    // build 227: BingrTV-serie uit een link: de detailpagina als de lijst hem kent en BingrTV zichtbaar is; anders stil naar Home
+    LaunchedEffect(PushNav.pendingBingrTV, BingrTV.visible, BingrTV.items) {
+        val id = PushNav.pendingBingrTV ?: return@LaunchedEffect
+        BingrTV.refresh()
+        if (!BingrTV.visible) {
+            // de lijst is misschien nog onderweg: even wachten, daarna laten we het los
+            delay(8_000)
+            if (PushNav.pendingBingrTV == id && !BingrTV.visible) PushNav.pendingBingrTV = null
+            return@LaunchedEffect
+        }
+        PushNav.pendingBingrTV = null
+        val s = BingrTV.series().firstOrNull { Build226Logic.Ids.uuid(it.id) == id } ?: return@LaunchedEffect
+        ScreensNav.detail(DetailTarget.SeriesT(s))
+    }
+
     // "Start bij laatste zender" (build 52): na het kiezen van een profiel meteen de laatst bekeken zender
     LaunchedEffect(AppState.pendingLastChannel, lib.channels.size) {
         if (!AppState.pendingLastChannel || lib.channels.isEmpty()) return@LaunchedEffect

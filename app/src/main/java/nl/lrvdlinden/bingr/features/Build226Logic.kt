@@ -52,6 +52,40 @@ object Build226Logic {
             enabled && serverCount > 0 && !kidsProfile
     }
 
+    /**
+     * Build 227: delen en openen van een BingrTV-serie: `https://bingr.online/titel/?btv=<uuid>` (universele link en deelpagina)
+     * en `bingr://bingrtv?id=<uuid>`. Geeft alleen een geldige uuid terug; al het andere is "geen BingrTV-link".
+     */
+    object Link {
+        private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+        /** De uuid in kleine letters als [value] er een is, anders null. */
+        fun validUuid(value: String?): String? {
+            val v = value?.trim() ?: return null
+            return if (UUID.matches(v)) v.lowercase(Locale.ROOT) else null
+        }
+
+        /** De link die de deelknop deelt. */
+        fun url(uuid: String): String = "https://bingr.online/titel/?btv=" + uuid.lowercase(Locale.ROOT)
+
+        /**
+         * Uuid uit een link. [btv] = waarde van `btv` (https) en [id] = waarde van `id` (bingr://bingrtv); [scheme], [host] en [path]
+         * zoals Android ze geeft. Geen BingrTV-link of een ongeldige uuid = null.
+         */
+        fun parse(scheme: String?, host: String?, path: String?, btv: String?, id: String?): String? {
+            val s = scheme?.lowercase(Locale.ROOT)
+            val h = host?.lowercase(Locale.ROOT)
+            return when (s) {
+                "https", "http" -> {
+                    val p = (path ?: "").lowercase(Locale.ROOT)
+                    if ((h == "bingr.online" || h == "www.bingr.online") && (p == "/titel" || p.startsWith("/titel/"))) validUuid(btv) else null
+                }
+                "bingr" -> if (h == "bingrtv") validUuid(id) else null
+                else -> null
+            }
+        }
+    }
+
     object Pin {
         /** Build 227: [pinned] (de eerste BingrTV-zender) staat bovenaan [list]; null = niets vastpinnen; nooit dubbel. */
         fun <T> first(list: List<T>, pinned: T?): List<T> =

@@ -62,6 +62,28 @@ fun main() {
     eq("pin: niets vastpinnen", Build226Logic.Pin.first(listOf("a", "b"), null), listOf("a", "b"))
     eq("pin: lege categorie", Build226Logic.Pin.first(emptyList<String>(), "x"), listOf("x"))
 
+    // --- delen en openen (build 227)
+    val LK = Build226Logic.Link
+    val u1 = "1F0E5A7C-3B2D-4C6E-9A10-0123456789AB"
+    eq("uuid geldig, kleine letters", LK.validUuid(u1), "1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("uuid met spaties", LK.validUuid("  " + u1 + " "), "1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("uuid te kort", LK.validUuid("1f0e5a7c-3b2d"), null)
+    eq("uuid met onzin", LK.validUuid("1f0e5a7c-3b2d-4c6e-9a10-0123456789zz"), null)
+    eq("uuid null", LK.validUuid(null), null)
+    eq("uuid met pad-tekens", LK.validUuid("../../x"), null)
+    eq("deel-url", LK.url(u1), "https://bingr.online/titel/?btv=1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("https-link", LK.parse("https", "bingr.online", "/titel/", u1, null), "1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("https www zonder slash", LK.parse("https", "www.bingr.online", "/titel", u1, null), "1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("https: andere host", LK.parse("https", "evil.example", "/titel/", u1, null), null)
+    eq("https: ander pad", LK.parse("https", "bingr.online", "/web/", u1, null), null)
+    eq("https: geen btv (gewone titel-link)", LK.parse("https", "bingr.online", "/titel/", null, null), null)
+    eq("https: ongeldige uuid", LK.parse("https", "bingr.online", "/titel/", "abc", null), null)
+    eq("deeplink", LK.parse("bingr", "bingrtv", null, null, u1), "1f0e5a7c-3b2d-4c6e-9a10-0123456789ab")
+    eq("deeplink: andere host", LK.parse("bingr", "title", null, null, u1), null)
+    eq("deeplink: ongeldige uuid", LK.parse("bingr", "bingrtv", null, null, "x"), null)
+    eq("ander schema", LK.parse("ftp", "bingr.online", "/titel/", u1, u1), null)
+    eq("zonder schema", LK.parse(null, null, null, u1, u1), null)
+
     // --- video
     eq("sterk apparaat: 4K", Build226Logic.Video.pick("4k", "hd", false), "4k")
     eq("zwak apparaat: 1080p", Build226Logic.Video.pick("4k", "hd", true), "hd")

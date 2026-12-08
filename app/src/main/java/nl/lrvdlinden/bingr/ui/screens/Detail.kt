@@ -255,8 +255,11 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     val shareTitle = details?.title?.takeIf { it.isNotBlank() } ?: TitleCleaner.parse(target.title).title.ifBlank { target.title }
     val shareYear = TitleShare.year(screensText(details?.year)) ?: target.year
     /** Build 132: eigen Bingr-link (bingr.online/titel/, preview met cover; opent in de app) i.p.v. IMDb/Trakt/TMDB. */
-    val shareURL: String = TitleShare.url(isMovie, details?.tmdbID ?: Details.cachedTMDB(target.id), shareTitle, shareYear)
-    val shareText = L(if (isMovie) "Movie tip: %@" else "Series tip: %@", TitleShare.label(shareTitle, shareYear))
+    // build 227: een BingrTV-serie deelt https://bingr.online/titel/?btv=<uuid> met de titel als tekst
+    val shareIsBtv = BingrTV.isID(target.id)
+    val shareURL: String = if (shareIsBtv) Build226Logic.Link.url(Build226Logic.Ids.uuid(target.id))
+        else TitleShare.url(isMovie, details?.tmdbID ?: Details.cachedTMDB(target.id), shareTitle, shareYear)
+    val shareText = if (shareIsBtv) shareTitle else L(if (isMovie) "Movie tip: %@" else "Series tip: %@", TitleShare.label(shareTitle, shareYear))
 
     fun flash(t: String) {
         toast = t

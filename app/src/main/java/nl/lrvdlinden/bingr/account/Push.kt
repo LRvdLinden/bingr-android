@@ -387,13 +387,26 @@ object PushNav {
      */
     var pendingTitle by mutableStateOf<TitleLink?>(null)
 
+    /** Build 227: BingrTV-serie uit een link (`bingr://bingrtv?id=` of `https://bingr.online/titel/?btv=`): de uuid; [MainScreen] opent de detailpagina. */
+    var pendingBingrTV by mutableStateOf<String?>(null)
+
+    private fun bingrTVLink(u: Uri): String? = Build226Logic.Link.parse(u.scheme, u.host, u.path,
+        runCatching { u.getQueryParameter("btv") }.getOrNull(), runCatching { u.getQueryParameter("id") }.getOrNull())
+
+    private fun openBingrTV(uuid: String) {
+        AppState.playing = null
+        AppState.showMultiview = false
+        pendingBingrTV = uuid
+    }
+
     fun handle(intent: Intent?) {
         val i = intent ?: return
         val data = i.data
         // app link (android:autoVerify): https://bingr.online/titel/?type=&id=&q=&y=
         if (data != null && i.action == Intent.ACTION_VIEW && (data.scheme.equals("https", ignoreCase = true) || data.scheme.equals("http", ignoreCase = true))) {
             i.data = null
-            TitleLink.parse(data)?.let { openTitle(it) }
+            val btv = bingrTVLink(data)   // build 227
+            if (btv != null) openBingrTV(btv) else TitleLink.parse(data)?.let { openTitle(it) }
             return
         }
         if (data != null && data.scheme.equals("bingr", ignoreCase = true)) {
@@ -434,6 +447,8 @@ object PushNav {
     private fun openDeepLink(u: Uri) {
         when (u.host?.lowercase()) {
             "title", "titel" -> TitleLink.parse(u)?.let { openTitle(it) }
+            // build 227: bingr://bingrtv?id=<uuid>; ongeldig = stil naar Home
+            "bingrtv" -> bingrTVLink(u)?.let { openBingrTV(it) }
             "changelog" -> {
                 val p = u.getQueryParameter("p")?.lowercase()?.filter { it in 'a'..'z' }?.takeIf { it.isNotEmpty() } ?: "android"
                 val b = u.getQueryParameter("b")?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() }
