@@ -52,6 +52,14 @@ object Build226Logic {
             enabled && serverCount > 0 && !kidsProfile
     }
 
+    object Poster {
+        /** Een link uit de lijst: alleen een http(s)-adres telt, anders null (ook bij een lege tekst of JSON-null). */
+        fun clean(url: String?): String? = if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) url else null
+
+        /** Series (rij, detail, Verder kijken, Mijn lijst) tonen de 2:3 poster als die er is, anders de cover; Live TV altijd de cover. */
+        fun forSeries(poster: String?, cover: String?): String? = clean(poster) ?: clean(cover)
+    }
+
     object Video {
         /** Zwakke apparaten (weinig geheugen) en de lichte modus kiezen de 1080p-variant als die er is, anders de 4K. */
         fun pick(video: String, videoHd: String?, light: Boolean): String =

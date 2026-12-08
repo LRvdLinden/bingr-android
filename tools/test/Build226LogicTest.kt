@@ -45,6 +45,17 @@ fun main() {
     eq("ophalen niet: uit", G.mayFetch(false, 1, false), false)
     eq("ophalen niet: geen server", G.mayFetch(true, 0, false), false)
 
+    // --- poster (optioneel): Series poster ?: cover, Live TV cover
+    val PO = Build226Logic.Poster
+    eq("poster aanwezig gaat voor", PO.forSeries("https://p/2x3.jpg", "https://c/16x9.jpg"), "https://p/2x3.jpg")
+    eq("poster null: cover", PO.forSeries(null, "https://c/16x9.jpg"), "https://c/16x9.jpg")
+    eq("poster leeg: cover", PO.forSeries("", "https://c/16x9.jpg"), "https://c/16x9.jpg")
+    eq("poster geen http: cover", PO.forSeries("play.php?f=x", "https://c/16x9.jpg"), "https://c/16x9.jpg")
+    eq("geen poster en geen cover", PO.forSeries(null, null), null)
+    eq("alleen poster", PO.forSeries("https://p/2x3.jpg", null), "https://p/2x3.jpg")
+    eq("clean http", PO.clean("http://x/y.png"), "http://x/y.png")
+    eq("clean null", PO.clean(null), null)
+
     // --- video
     eq("sterk apparaat: 4K", Build226Logic.Video.pick("4k", "hd", false), "4k")
     eq("zwak apparaat: 1080p", Build226Logic.Video.pick("4k", "hd", true), "hd")

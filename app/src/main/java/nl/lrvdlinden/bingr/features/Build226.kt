@@ -51,6 +51,8 @@ object BingrTV {
         val title: String,
         val description: String?,
         val cover: String?,
+        /** 2:3 poster voor Series (optioneel); Live TV gebruikt altijd [cover]. */
+        val poster: String?,
         val video: String,
         val videoHd: String?,
         val sort: Int,
@@ -139,6 +141,7 @@ object BingrTV {
                 title = o["title"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: continue,
                 description = o["description"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
                 cover = o["cover"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("http") },
+                poster = Build226Logic.Poster.clean(o["poster"]?.jsonPrimitive?.contentOrNull),
                 video = video,
                 videoHd = o["videoHd"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("http") },
                 sort = o["sort"]?.jsonPrimitive?.intOrNull ?: 100,
@@ -173,7 +176,7 @@ object BingrTV {
         return items.map { i ->
             val sid = Build226Logic.Ids.series(i.id)
             Series(
-                id = sid, title = i.title, poster = i.cover, group = Build226Logic.TITLE, plot = i.description,
+                id = sid, title = i.title, poster = Build226Logic.Poster.forSeries(i.poster, i.cover), group = Build226Logic.TITLE, plot = i.description,
                 episodes = listOf(Episode(
                     id = Build226Logic.Ids.episode(i.id), seriesID = sid, season = 1, number = 1,
                     title = L("Episode %d", 1), streamURL = videoOf(i), still = i.cover, plot = i.description,
@@ -304,7 +307,10 @@ object BingrTVLocal {
             if (filter == Filter.MOVIES && !isMovie) continue
             if (filter == Filter.SERIES && isMovie) continue
             val left = if (e.fraction > 0.0) maxOf(0.0, e.position / e.fraction - e.position) else 0.0
-            out.add(ContinueItem(e.id, e.title.ifBlank { Build226Logic.TITLE }, L("%d min left", (left / 60).toInt()), e.artwork,
+            // series: de 2:3 poster (anders de cover) uit de huidige lijst; kanaal: de cover; het bewaarde beeld als terugval
+            val item = BingrTV.items.firstOrNull { it.id == Build226Logic.Ids.uuid(e.id) }
+            val art = if (isMovie) item?.cover ?: e.artwork else Build226Logic.Poster.forSeries(item?.poster, item?.cover) ?: e.artwork
+            out.add(ContinueItem(e.id, e.title.ifBlank { Build226Logic.TITLE }, L("%d min left", (left / 60).toInt()), art,
                 e.fraction, e.updated, isMovie, position = if (e.position > 0) e.position else null))
         }
         return out
