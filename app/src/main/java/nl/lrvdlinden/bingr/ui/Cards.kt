@@ -206,11 +206,14 @@ fun Top10Card(rank: Int, title: String, poster: String?, watched: Boolean = fals
 fun MediaRow(
     title: String,
     onSeeAll: (() -> Unit)? = null,
+    /** Build 227: eigen kop (bijv. het BingrTV-logo) in plaats van de titeltekst; [title] blijft de naam van de rij. */
+    titleContent: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Theme.edge), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Color.White, fontSize = Theme.titleSize, fontWeight = FontWeight.Bold, maxLines = 1,
+            if (titleContent != null) Box(Modifier.weight(1f)) { titleContent() }
+            else Text(title, color = Color.White, fontSize = Theme.titleSize, fontWeight = FontWeight.Bold, maxLines = 1,
                 modifier = Modifier.weight(1f))
             if (onSeeAll != null) {
                 Text(L("See all"), color = Color.White, fontSize = tsp(14), fontWeight = FontWeight.SemiBold,

@@ -174,7 +174,7 @@ fun LiveTVScreen() {
                 .filterIsInstance<CollectionEntry.C>().map { it.channel }
         }
     }
-    val channels: List<Channel> = remember(libKey, current, favorites, recents, pid, events, collectionChannels, AllServers.version, catchupChannels, btvItems) {
+    val baseChannels: List<Channel> = remember(libKey, current, favorites, recents, pid, events, collectionChannels, AllServers.version, catchupChannels, btvItems) {
         when {
             current == S2_BTV_KEY -> BingrTV.channels()
             current == Build194Logic.GROUP_KEY -> catchupChannels
@@ -192,6 +192,10 @@ fun LiveTVScreen() {
             current.startsWith(S2_COLLECTION_PREFIX) -> collectionChannels?.takeIf { it.first == current }?.second ?: emptyList()
             else -> mergedGroups[current]?.let { set -> lib.channels.filter { it.group in set } } ?: lib.channels.filter { it.group == current }
         }
+    }
+    // build 227: in elke categorie behalve BingrTV zelf staat de eerste BingrTV-zender vastgepind bovenaan (niet bij zoeken)
+    val channels: List<Channel> = remember(baseChannels, btvOn, btvItems, current) {
+        Build226Logic.Pin.first(baseChannels, if (btvOn && current != S2_BTV_KEY) BingrTV.channels().firstOrNull() else null)
     }
     var collectFor by remember { mutableStateOf<Channel?>(null) }
     var offsetFor by remember { mutableStateOf<Channel?>(null) }
@@ -219,15 +223,17 @@ fun LiveTVScreen() {
         found = q to list
     }
     val visible: List<Channel> = if (searching) found?.takeIf { it.first == query }?.second ?: emptyList() else channels
+    // build 227: zappen, Multiview en voorbeelden zonder de vastgepinde BingrTV-video (dat is een gewone video, geen zender)
+    val zapList: List<Channel> = remember(visible) { visible.filterNot { BingrTV.isChannel(it) } }
     val searchPending = searching && found?.first != query
 
     fun play(c: Channel) {
         // build 226: BingrTV-video: gewone video vanaf het begin (geen zappen, geen gids)
         if (BingrTV.isChannel(c)) { BingrTV.play(c); return }
         if (Radio.isRadio(c)) { Radio.play(c); return }
-        if (c.sourceID != null) { AllServers.playChannel(c, visible, if (current == S2_FAV_KEY) AllServers.Field.FAVORITES else AllServers.Field.RECENT); return }
+        if (c.sourceID != null) { AllServers.playChannel(c, zapList, if (current == S2_FAV_KEY) AllServers.Field.FAVORITES else AllServers.Field.RECENT); return }
         Store.pushRecentChannel(pid, c.id)
-        AppState.play(Playables.channel(c, Playlists.library.nowPlaying(c)), zap = visible)
+        AppState.play(Playables.channel(c, Playlists.library.nowPlaying(c)), zap = zapList)
     }
     fun pickGroup(g: String) { group = g; filter = "" }
 
@@ -252,7 +258,7 @@ fun LiveTVScreen() {
             S2LiveHeaderButton(L("Categories"), Icons.Default.Apps, enabled = mergedGroups.isNotEmpty()) { allCategories = true }
             Spacer(Modifier.width(tvs(8)))
             S2LiveHeaderButton("Multiview", Icons.Default.GridView, enabled = lib.channels.isNotEmpty()) {
-                AppState.openMultiview(visible.take(1), visible)
+                AppState.openMultiview(zapList.take(1), zapList)
             }
         }
         // telefoon: zoekbalk altijd zichtbaar bovenaan (zoals .searchable op iOS)
@@ -274,7 +280,7 @@ fun LiveTVScreen() {
                     GuideGrid(visible, onPlay = { play(it) }, onProgram = { c, p -> program = c to p })
                 } else {
                     S2ChannelList(visible, current, pid, searching = searching, query = query, pending = searchPending,
-                        events = eventInfo, onPlay = { play(it) }, onMenu = { menuFor = it })
+                        events = eventInfo, onPlay = { play(it) }, onMenu = { if (!BingrTV.isChannel(it)) menuFor = it })
                 }
             }
         }
@@ -348,7 +354,7 @@ fun LiveTVScreen() {
                 Store.toggleFavorite(pid, c.id)
             },
             S2Action(if (c.catchupDays > 0) L("Guide & catch-up") else L("Guide"), Icons.Default.Schedule) { guideFor = c },
-            S2Action(L("Open in Multiview"), Icons.Default.GridView) { AppState.openMultiview(listOf(c), visible) },
+            S2Action(L("Open in Multiview"), Icons.Default.GridView) { AppState.openMultiview(listOf(c), zapList) },
             S2Action(L("Add to collection…"), Icons.AutoMirrored.Filled.PlaylistAdd) { collectFor = c },
         ) + (if (Store.activeProfile?.kids != true) listOf(
             // build 171: zender verbergen voor dit profiel (Instellingen > Profiel > Verborgen zenders)
@@ -370,7 +376,7 @@ fun LiveTVScreen() {
             hasRadio = hasRadio, multiviewEnabled = lib.channels.isNotEmpty(),
             onPickGroup = { pickGroup(it) }, onAllCategories = { allCategories = true },
             onGrid = { gridMode = it }, onRadio = { pickGroup(S2_RADIO_KEY) },
-            onMultiview = { AppState.openMultiview(visible.take(1), visible) },
+            onMultiview = { AppState.openMultiview(zapList.take(1), zapList) },
             onDismiss = { liveMenu = false })
     }
     program?.let { (c, p) -> ProgramSheet(c, p, onDismiss = { program = null }) }

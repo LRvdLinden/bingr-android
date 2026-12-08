@@ -52,6 +52,12 @@ object Build226Logic {
             enabled && serverCount > 0 && !kidsProfile
     }
 
+    object Pin {
+        /** Build 227: [pinned] (de eerste BingrTV-zender) staat bovenaan [list]; null = niets vastpinnen; nooit dubbel. */
+        fun <T> first(list: List<T>, pinned: T?): List<T> =
+            if (pinned == null) list else listOf(pinned) + list.filter { it != pinned }
+    }
+
     object Poster {
         /** Een link uit de lijst: alleen een http(s)-adres telt, anders null (ook bij een lege tekst of JSON-null). */
         fun clean(url: String?): String? = if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) url else null

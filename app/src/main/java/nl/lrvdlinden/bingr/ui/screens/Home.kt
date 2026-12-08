@@ -1082,7 +1082,7 @@ fun HomeScreen(filter: Filter) {
                         }
                     }
                     // build 226: BingrTV: eigen rij op het tabblad Series (niet in kinderprofielen, zie BingrTV.visible)
-                    "btv" -> if (filter == Filter.SERIES && BingrTV.visible) item(key = "btv") { BingrTVRow() }
+                    "btv" -> if ((filter == Filter.SERIES || filter == Filter.ALL) && BingrTV.visible) item(key = "btv") { BingrTVRow() }
                     // eigen collecties (build 51)
                     else -> if (key.startsWith("collection:")) {
                         val c = Collections.byID(key.removePrefix("collection:"))
@@ -1104,12 +1104,15 @@ fun HomeScreen(filter: Filter) {
             if (filter == Filter.ALL) {
                 // startscherm van dit profiel (Mijn Bingr → Home screen); uitgezette rijen tellen niet, maar
                 // "Nu live" blijft ook uitgezet het ankerpunt voor de categorierij
+                // build 227: de BingrTV-rij staat altijd op Home: direct na Verder kijken, of bovenaan als die rij ontbreekt
+                if (layoutRows.none { it.key == "continue" }) section("btv")
                 layoutRows.forEach { r ->
                     when {
                         r.key == HomeLayouts.CATEGORY_TILES -> if (!autoTiles) placeTiles()
                         r.visible -> section(r.key)
                         r.key == "live" && sinceLive < 0 -> { sinceLive = 0 }
                     }
+                    if (r.key == "continue") section("btv")
                 }
                 if (autoTiles) placeTiles()
             } else {
@@ -1185,7 +1188,14 @@ private fun SeriesRow(title: String, items: List<Series>, all: List<Series>?, my
 private fun BingrTVRow() {
     LaunchedEffect(Unit) { BingrTV.refresh() }   // links bijna verlopen: vernieuwen
     val list = remember(BingrTV.items, Store.playlists.size, Store.activeProfileID) { BingrTV.series() }
-    if (list.isNotEmpty()) SeriesRow(L("BingrTV"), list, list)
+    if (list.isNotEmpty()) {
+        val keys = rememberKeys(list) { it.id }
+        // het BingrTV-logo als kop; de volgorde is die van het beheer; tikken opent de serie zoals op het tabblad Series
+        MediaRow(L("BingrTV"), onSeeAll = { openCategory(L("BingrTV"), list.map { DetailTarget.SeriesT(it) }) },
+            titleContent = { BingrTVLogo(tvs(24)) }) {
+            keyedItems(list, keys) { s -> SeriesPoster(s) }
+        }
+    }
 }
 
 @Composable

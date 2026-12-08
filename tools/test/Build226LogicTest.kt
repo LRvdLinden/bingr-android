@@ -56,6 +56,12 @@ fun main() {
     eq("clean http", PO.clean("http://x/y.png"), "http://x/y.png")
     eq("clean null", PO.clean(null), null)
 
+    // --- vastpinnen van de eerste BingrTV-zender (build 227)
+    eq("pin: bovenaan", Build226Logic.Pin.first(listOf("a", "b"), "x"), listOf("x", "a", "b"))
+    eq("pin: niet dubbel", Build226Logic.Pin.first(listOf("a", "x", "b"), "x"), listOf("x", "a", "b"))
+    eq("pin: niets vastpinnen", Build226Logic.Pin.first(listOf("a", "b"), null), listOf("a", "b"))
+    eq("pin: lege categorie", Build226Logic.Pin.first(emptyList<String>(), "x"), listOf("x"))
+
     // --- video
     eq("sterk apparaat: 4K", Build226Logic.Video.pick("4k", "hd", false), "4k")
     eq("zwak apparaat: 1080p", Build226Logic.Video.pick("4k", "hd", true), "hd")
