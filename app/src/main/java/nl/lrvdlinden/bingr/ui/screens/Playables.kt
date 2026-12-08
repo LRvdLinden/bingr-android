@@ -35,7 +35,8 @@ object Playables {
     )
 
     fun resume(id: String, imdb: String?): Double =
-        TraktAuditLogic.resumeFraction(Store.progress[id]?.fraction, runCatching { Trakt.playbackProgress(imdb) }.getOrNull())
+        if (BingrTV.isID(id)) BingrTVLocal.resume(id)   // build 226: BingrTV: alleen de lokale voortgang
+        else TraktAuditLogic.resumeFraction(Store.progress[id]?.fraction, runCatching { Trakt.playbackProgress(imdb) }.getOrNull())
 
     /** Build 154: Trakt (inhoudssleutels) of lokaal (id-sleutel of een inhoudssleutel, dus ook van een andere server). */
     fun isWatched(m: Movie, imdb: String?): Boolean = Watched.isWatched(m, imdb)

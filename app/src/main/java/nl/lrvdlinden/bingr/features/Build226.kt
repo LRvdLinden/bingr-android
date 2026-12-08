@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -187,7 +188,29 @@ object BingrTV {
      */
     fun play(c: Channel) {
         val url = c.streamURL ?: return
-        AppState.play(PlayableItem(id = c.id, title = c.name, subtitle = Build226Logic.TITLE, url = url, type = MediaType.MOVIE, artwork = c.logo))
+        AppState.play(PlayableItem(id = c.id, title = c.name, subtitle = Build226Logic.TITLE, url = url, type = MediaType.MOVIE,
+            artwork = c.logo, resumeAt = BingrTVLocal.resume(c.id)))
+    }
+
+    /** BingrTV-series in Mijn lijst (alleen lokaal), laatst toegevoegd eerst. */
+    fun mySeries(): List<Series> {
+        val listed = BingrTVLocal.myList
+        if (listed.isEmpty()) return emptyList()
+        val all = series()
+        return listed.mapNotNull { u -> all.firstOrNull { Build226Logic.Ids.uuid(it.id) == u } }
+    }
+
+    /** Verder kijken: een video hervatten op het bewaarde punt (kanaal of de aflevering van de serie). */
+    fun resume(playableID: String) {
+        val uuid = Build226Logic.Ids.uuid(playableID)
+        if (Build226Logic.Ids.isChannel(playableID)) {
+            val c = channels().firstOrNull { Build226Logic.Ids.uuid(it.id) == uuid } ?: return
+            play(c)
+            return
+        }
+        val s = series().firstOrNull { Build226Logic.Ids.uuid(it.id) == uuid } ?: return
+        val e = s.episodes.firstOrNull() ?: return
+        AppState.play(Playables.episode(e, s, null))
     }
 
     // MARK: sessie-events
@@ -210,6 +233,81 @@ object BingrTV {
                 // een event dat niet aankomt is niet erg
             }
         }
+    }
+}
+
+/**
+ * Build 226: wat BingrTV alleen op dit apparaat bewaart: afspeelvoortgang (hervatten en Verder kijken) en Mijn lijst. Staat in
+ * de lokale Prefs onder [Build226Logic.Local.PREF_KEY]: nooit via het account of de cloud, en nooit naar TMDB of Trakt.
+ */
+object BingrTVLocal {
+    private var state: Build226Logic.Local.State = Build226Logic.Local.EMPTY
+    private var loaded = false
+    /** Telt op bij elke wijziging (voor Verder kijken, Mijn lijst en de knop op de detailpagina). */
+    var version by mutableIntStateOf(0); private set
+
+    private fun ensure() {
+        if (loaded) return
+        state = Build226Logic.Local.decode(Prefs.string(Build226Logic.Local.PREF_KEY))
+        loaded = true
+    }
+
+    private fun change(next: Build226Logic.Local.State) {
+        state = next
+        Prefs.put(Build226Logic.Local.PREF_KEY, Build226Logic.Local.encode(next))
+        version++
+    }
+
+    /** Mijn lijst: video-id's (zonder voorvoegsel), laatst toegevoegd eerst. */
+    val myList: List<String>
+        get() {
+            @Suppress("UNUSED_VARIABLE") val v = version
+            ensure()
+            return state.myList
+        }
+
+    fun inMyList(playableID: String): Boolean = Build226Logic.Ids.uuid(playableID) in myList
+
+    fun setMyList(playableID: String, on: Boolean) {
+        ensure()
+        change(state.copy(myList = Build226Logic.Local.setListed(state.myList, Build226Logic.Ids.uuid(playableID), on)))
+    }
+
+    /** Fractie (0...1) om mee te hervatten voor dit afspeel-id (kanaal of aflevering); 0 = van het begin. */
+    fun resume(playableID: String): Double {
+        ensure()
+        return Build226Logic.Local.resumeFraction(state.progress.firstOrNull { it.id == playableID })
+    }
+
+    /** Voortgang bewaren (de speler doet dit elke 10 s en bij stoppen); vanaf 95% telt het als gezien. */
+    fun save(playableID: String, title: String, artwork: String?, fraction: Double, seconds: Double) {
+        ensure()
+        val e = Build226Logic.Local.Entry(playableID, fraction, seconds, System.currentTimeMillis(), title, artwork)
+        val next = Build226Logic.Local.record(state.progress, e)
+        if (next !== state.progress) change(state.copy(progress = next))
+    }
+
+    fun clear(playableID: String) {
+        ensure()
+        change(state.copy(progress = Build226Logic.Local.remove(state.progress, playableID)))
+    }
+
+    /** Tegels voor Verder kijken: alleen als BingrTV zichtbaar is (aan, server, geen kinderprofiel); [filter] zoals bij de andere tegels. */
+    fun continueItems(filter: Filter): List<ContinueItem> {
+        if (!BingrTV.visible) return emptyList()
+        @Suppress("UNUSED_VARIABLE") val v = version
+        ensure()
+        val known = BingrTV.items.mapTo(HashSet()) { it.id }
+        val out = ArrayList<ContinueItem>()
+        for (e in Build226Logic.Local.continueList(state.progress, known)) {
+            val isMovie = Build226Logic.Ids.isChannel(e.id)
+            if (filter == Filter.MOVIES && !isMovie) continue
+            if (filter == Filter.SERIES && isMovie) continue
+            val left = if (e.fraction > 0.0) maxOf(0.0, e.position / e.fraction - e.position) else 0.0
+            out.add(ContinueItem(e.id, e.title.ifBlank { Build226Logic.TITLE }, L("%d min left", (left / 60).toInt()), e.artwork,
+                e.fraction, e.updated, isMovie, position = if (e.position > 0) e.position else null))
+        }
+        return out
     }
 }
 

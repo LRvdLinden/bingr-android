@@ -216,7 +216,8 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     // build 221: ook als de titel onder een andere server-id in Mijn lijst staat (bijv. door Bingr Track of op een andere server toegevoegd)
     val tmdb221: Int? = screensInt(details?.tmdbID) ?: Details.cachedTMDB(target.id) ?: DiscoverItem.parse(target.id)?.first
     @Suppress("UNUSED_VARIABLE") val myListVersion221 = AllServers.version
-    val inMyList = pid != null && AllServers.inMyListAnywhere(target, pid, tmdb221)
+    // build 226: BingrTV staat alleen lokaal in Mijn lijst (geen account, geen Trakt)
+    val inMyList = if (BingrTV.isID(target.id)) BingrTVLocal.inMyList(target.id) else pid != null && AllServers.inMyListAnywhere(target, pid, tmdb221)
     // build 179: duimen (niet voor titels buiten je bibliotheek) en beoordelingen via de server (MDBList)
     val canThumb179 = !target.id.startsWith("rec-") && !DiscoverItem.isExternal(target.id) && Store.activeProfileID != null
     @Suppress("UNUSED_VARIABLE") val thumbsVersion179 = Store.thumbs
@@ -475,6 +476,12 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     }
 
     fun toggleMyList() {
+        if (BingrTV.isID(target.id)) {
+            val add = !inMyList
+            BingrTVLocal.setMyList(target.id, add)
+            flash(if (add) L("Added to My List") else L("Removed from My List"))
+            return
+        }
         val p = pid ?: return
         // build 141: een aanbeveling zonder TMDB-id ("rec-…") kan zo niet in Mijn lijst (geen apparaat vindt die sleutel
         // terug): eerst de titel in je bibliotheken zoeken (alle servers) en die toevoegen

@@ -55,6 +55,11 @@ object Details {
     suspend fun load(t: DetailTarget, knownIMDb: String? = null): TitleDetails {
         if (Screenshots.isActive) ScreenshotDemo.details(t)?.let { return it }
         synchronized(cache) { cache[t.id] }?.let { return it.copy() }
+        // build 226: BingrTV staat niet op TMDB of Trakt: alleen wat de lijst van BingrTV zelf geeft, geen opzoeking
+        if (BingrTV.isID(t.id)) {
+            val own = (t as? DetailTarget.SeriesT)?.series
+            return TitleDetails(title = t.title, overview = own?.plot, poster = own?.poster)
+        }
         val isShow = t.isSeries
         var tmdbHint: Int? = null
         val d: TitleDetails

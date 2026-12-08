@@ -156,4 +156,93 @@ object Build226Logic {
         fun stale(fetchedAt: Long, ttlSeconds: Int, now: Long): Boolean =
             fetchedAt <= 0L || now < fetchedAt || now - fetchedAt >= ttlSeconds * 1000L - MARGIN_MS
     }
+
+    /**
+     * Alleen lokaal op dit apparaat (Prefs-sleutel [PREF_KEY], nooit account, cloud-sync, TMDB of Trakt): afspeelvoortgang per
+     * video (hervatten en Verder kijken) en Mijn lijst. Opslag als tekst met een regel per item, velden gescheiden door een tab:
+     * `p`, id, fractie, positie (s), bijgewerkt (ms), titel, cover en `m`, video-id.
+     */
+    object Local {
+        const val PREF_KEY = "bingrtv_local_v1"
+        /** Vanaf deze fractie telt een video als gezien (geen hervatpunt, niet meer in Verder kijken). */
+        const val WATCHED_FRACTION = 0.95
+        /** Onder deze fractie is er niets om te hervatten. */
+        const val MIN_FRACTION = 0.02
+        /** Voortgang bewaren: elke 10 s tijdens het kijken (en bij stoppen). */
+        const val SAVE_INTERVAL_MS = 10_000L
+        const val MAX_ENTRIES = 100
+        const val MAX_LIST = 200
+
+        data class Entry(val id: String, val fraction: Double, val position: Double, val updated: Long, val title: String, val artwork: String?)
+        data class State(val progress: List<Entry>, val myList: List<String>)
+
+        val EMPTY = State(emptyList(), emptyList())
+
+        fun isWatched(fraction: Double): Boolean = fraction >= WATCHED_FRACTION
+        fun isUnfinished(fraction: Double): Boolean = fraction >= MIN_FRACTION && fraction < WATCHED_FRACTION
+
+        /** Fractie (0...1) om mee te hervatten: 0 bij niets bewaard, bijna begin of gezien. */
+        fun resumeFraction(e: Entry?): Double = if (e != null && isUnfinished(e.fraction)) e.fraction else 0.0
+
+        /** Is het weer tijd om de voortgang te bewaren? (Ook bij een klok die terugsprong.) */
+        fun due(lastMs: Long, now: Long): Boolean = now < lastMs || now - lastMs >= SAVE_INTERVAL_MS
+
+        fun remove(list: List<Entry>, id: String): List<Entry> = list.filter { it.id != id }
+
+        /**
+         * Nieuwe voortgang van [e]: gezien (vanaf 95%) haalt het item weg; bijna nog niet begonnen laat de lijst zoals hij was;
+         * anders vervangt het de oude waarde. Nieuwste bovenaan, hooguit [MAX_ENTRIES].
+         */
+        fun record(list: List<Entry>, e: Entry): List<Entry> {
+            if (isWatched(e.fraction)) return remove(list, e.id)
+            if (e.fraction < MIN_FRACTION) return list
+            val out = ArrayList<Entry>(list.size + 1)
+            out.add(e)
+            for (x in list) if (x.id != e.id) out.add(x)
+            return out.sortedByDescending { it.updated }.take(MAX_ENTRIES)
+        }
+
+        /** Onafgemaakte video's voor Verder kijken: alleen die nog in de lijst van BingrTV staan ([known] = video-id's), nieuwste eerst. */
+        fun continueList(list: List<Entry>, known: Set<String>, limit: Int = 20): List<Entry> =
+            list.filter { isUnfinished(it.fraction) && Ids.uuid(it.id) in known }.sortedByDescending { it.updated }.take(limit)
+
+        /** Mijn lijst: [uuid] erbij (vooraan) of eruit. */
+        fun setListed(list: List<String>, uuid: String, on: Boolean): List<String> {
+            val rest = list.filter { it != uuid }
+            return if (on) (listOf(uuid) + rest).take(MAX_LIST) else rest
+        }
+
+        private fun clean(s: String): String = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+
+        fun encode(state: State): String {
+            val sb = StringBuilder()
+            for (e in state.progress) {
+                sb.append("p\t").append(clean(e.id)).append('\t').append(e.fraction).append('\t').append(e.position).append('\t')
+                    .append(e.updated).append('\t').append(clean(e.title)).append('\t').append(clean(e.artwork ?: "")).append('\n')
+            }
+            for (m in state.myList) sb.append("m\t").append(clean(m)).append('\n')
+            return sb.toString()
+        }
+
+        /** Tekst terug naar de toestand; kapotte regels worden overgeslagen, null of leeg geeft een lege toestand. */
+        fun decode(text: String?): State {
+            if (text.isNullOrBlank()) return EMPTY
+            val progress = ArrayList<Entry>()
+            val mine = ArrayList<String>()
+            for (line in text.split('\n')) {
+                if (line.isEmpty()) continue
+                val f = line.split('\t', limit = 7)
+                if (f[0] == "p" && f.size >= 6) {
+                    val fraction = f[2].toDoubleOrNull()
+                    val position = f[3].toDoubleOrNull()
+                    val updated = f[4].toLongOrNull()
+                    if (f[1].isEmpty() || fraction == null || position == null || updated == null) continue
+                    progress.add(Entry(f[1], fraction, position, updated, f[5], if (f.size >= 7 && f[6].isNotEmpty()) f[6] else null))
+                } else if (f[0] == "m" && f.size >= 2 && f[1].isNotEmpty()) {
+                    mine.add(f[1])
+                }
+            }
+            return State(progress, mine)
+        }
+    }
 }

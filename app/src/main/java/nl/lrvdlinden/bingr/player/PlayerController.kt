@@ -446,7 +446,7 @@ class PlayerController(item: PlayableItem) {
             engine.selectSubtitle(null)
             tracksVersion++
         }
-        if (System.currentTimeMillis() - lastSaved > 15_000) saveProgress()
+        if (System.currentTimeMillis() - lastSaved > (if (BingrTV.isID(item.id)) Build226Logic.Local.SAVE_INTERVAL_MS else 15_000L)) saveProgress()
         if (!isLive && st == EngineState.ENDED) finish()
     }
 
@@ -956,7 +956,11 @@ class PlayerController(item: PlayableItem) {
         lastSaved = System.currentTimeMillis()
         val it = item
         if (isPreview || it.type == MediaType.LIVE || it.channelID != null || it.id.contains("-cu-") || duration <= 60) return
-        if (BingrTV.isID(it.id)) return   // build 226: BingrTV: geen voortgang, gezien-status of Trakt
+        if (BingrTV.isID(it.id)) {
+            // build 226: BingrTV: voortgang alleen lokaal (hervatten, Verder kijken); vanaf 95% gezien; nooit Trakt of de account-sync
+            BingrTVLocal.save(it.id, it.title, it.artwork, position, currentTime)
+            return
+        }
         // gezien: bijna uitgekeken, of alleen de aftiteling nog over — per profiel, ook zonder Trakt
         // build 154: één grens (Build154Logic.Threshold); de inhoudssleutels gelden op alle servers, en Trakt krijgt
         // het via de blijvende wachtrij (als de scrobble-stop het niet al als gezien telde)

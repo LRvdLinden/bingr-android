@@ -659,7 +659,8 @@ object Trakt {
      * Ook de schone titel proberen ("NL | Reacher (2022) 4K" → "Reacher", 2022), anders vinden we je Trakt-vinkjes niet.
      */
     fun imdb(m: Movie): String? = m.imdbID ?: indexed(m.title, m.year, false) ?: Metadata.cached(m)?.imdbID
-    fun imdb(s: Series): String? = s.imdbID ?: indexed(s.title, s.year, true) ?: Metadata.cached(s)?.imdbID
+    fun imdb(s: Series): String? = if (BingrTV.isID(s.id)) null   // build 226: BingrTV staat niet op Trakt of TMDB
+        else s.imdbID ?: indexed(s.title, s.year, true) ?: Metadata.cached(s)?.imdbID
 
     /**
      * Details van een titel geladen (build 75): de IMDb-id uit Xtream-info/TMDB (of via de TMDB-id uit de Trakt-index)

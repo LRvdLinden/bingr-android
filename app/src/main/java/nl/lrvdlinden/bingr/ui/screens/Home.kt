@@ -622,6 +622,8 @@ fun continueItems(filter: Filter, index: HomeIndex, pid: String?, progress: Map<
         val have = out.filter { !it.isMovie }.mapTo(HashSet()) { AllServersLogic.normTitle(it.title) }
         out.addAll(newEpisodes.filter { AllServersLogic.normTitle(it.title) !in have })
     }
+    // build 226: onafgemaakte BingrTV-video's (alleen lokaal bewaard; leeg zonder BingrTV, server of in een kinderprofiel)
+    out.addAll(BingrTVLocal.continueItems(filter))
     // build 128: hetzelfde werk op twee servers = één tegel (de nieuwste)
     val seen = HashMap<String, String?>()
     // build 196: eerst voortgang (nieuwste eerst), daarna de nieuwe-aflevering-tegels; nooit een nieuwe tegel voor voortgang
@@ -667,6 +669,7 @@ fun ContinueItem.choice(index: HomeIndex): ResumeChoice {
 }
 
 fun removeFromContinue(c: ContinueItem) {
+    if (BingrTV.isID(c.id)) { BingrTVLocal.clear(c.id); return }   // build 226: alleen lokaal
     if (c.isNewEpisode) { NewEpisodes.hide(c); return }   // build 195
     Store.clearProgress(c.id)
     c.traktPlaybackID?.let { id -> AppScope.launch { screensSafe { Trakt.removePlayback(id) } } }
@@ -746,8 +749,10 @@ fun ContinueRow(items: List<ContinueItem>, index: HomeIndex) {
                 c.title, c.artwork, c.fraction, c.subtitle,
                 newEpisodes = c.newEpisodeCount,
                 modifier = Modifier.focusLift(onLongClick = { removing = c }) {
+                    // build 226: BingrTV hervat meteen op het bewaarde punt (lokaal, geen bibliotheek)
+                    if (BingrTV.isID(c.id)) BingrTV.resume(c.id)
                     // build 195: een nieuwe aflevering start meteen (geen 0% gekeken-dialoog)
-                    if (c.isNewEpisode) NewEpisodes.play(c)   // build 199: altijd de aflevering van de tegel, via de eigen server
+                    else if (c.isNewEpisode) NewEpisodes.play(c)   // build 199: altijd de aflevering van de tegel, via de eigen server
                     else choice = c.choice(index)
                 }
             )
@@ -829,7 +834,8 @@ fun HomeScreen(filter: Filter) {
         continueItems(filter, index, pid, progress).filter { !it.isMovie }.mapTo(HashSet()) { AllServersLogic.normTitle(it.title) }
     }
     val newEpisodes = rememberNewEpisodes(index, pid, filter, progress, plainTitles)
-    val continueList = remember(progress, index, pid, filter, traktContinue, Store.activeProfileID, allV, ContinueCovers.version, Store.blockedTitles, newEpisodes) {
+    val continueList = remember(progress, index, pid, filter, traktContinue, Store.activeProfileID, allV, ContinueCovers.version, Store.blockedTitles, newEpisodes,
+        BingrTVLocal.version, BingrTV.items, Store.playlists.size) {
         continueItems(filter, index, pid, progress, traktContinue, newEpisodes)
     }
     ResolveContinueCovers(continueList)
@@ -842,13 +848,18 @@ fun HomeScreen(filter: Filter) {
     val external = Store.activeProfile?.effectiveAgeLimit == null
     // build 128: Mijn lijst over alle servers (laatst toegevoegd eerst; hetzelfde werk op twee servers = één tegel)
     val blocked = Store.blockedTitles
-    val allMine = remember(myList, index, pid, external, knownTick, allV, blocked) {
+    val allMineServers = remember(myList, index, pid, external, knownTick, allV, blocked) {
         if (pid == null) emptyList<DetailTarget>()
         else AllServers.myList(myList, pid) { k ->
             (index.movie(k, pid) ?: if (external) DiscoverKnown.movie(k, pid) else null)?.let { DetailTarget.MovieT(it) }
                 ?: (index.series(k, pid) ?: if (external) DiscoverKnown.series(k, pid) else null)?.let { DetailTarget.SeriesT(it) }
         }.filterNot { t -> blocked.isNotEmpty() && Store.isTitleBlocked(t.sourceID ?: pid, t.isSeries, t.id) }   // build 171
     }
+    // build 226: BingrTV-series in Mijn lijst (alleen lokaal bewaard), vooraan
+    val btvMine = remember(BingrTVLocal.version, BingrTV.items, Store.activeProfileID, Store.playlists.size) {
+        BingrTV.mySeries().map<Series, DetailTarget> { DetailTarget.SeriesT(it) }
+    }
+    val allMine: List<DetailTarget> = remember(allMineServers, btvMine) { btvMine + allMineServers }
     val myMovies = remember(allMine) { allMine.mapNotNull { (it as? DetailTarget.MovieT)?.movie } }
     val mySeries = remember(allMine) { allMine.mapNotNull { (it as? DetailTarget.SeriesT)?.series } }
     // build 111: TMDB-titels in Mijn lijst die dit apparaat nog niet kent (op een ander apparaat toegevoegd)
