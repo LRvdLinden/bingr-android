@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -155,6 +156,24 @@ fun ProfileMenu(expanded: Boolean, onDismiss: () -> Unit) {
             }
         }
         if (others.isNotEmpty()) ProfileMenuDivider()
+        // build 224: de servers van het account (alleen bij 2 of meer), vinkje bij de actieve; één tik = wisselen, zoals in
+        // Instellingen > Servers (AppState.open). Een kinderprofiel moet eerst de rekensom doen.
+        val serverEntries = Build224Logic.entries(Store.playlists.map { it.id to it.displayName }, Playlists.source?.id)
+        if (serverEntries.isNotEmpty()) {
+            Text(L("Servers"), color = Theme.secondary, fontSize = tsp(12), maxLines = 1,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            serverEntries.forEach { e ->
+                val src = Store.playlists.firstOrNull { it.id == e.id }
+                ProfileMenuItem(e.title, focus = firstOnce(), checked = e.active,
+                    leading = if (src != null) ({ AvatarCircle(src, tvs(30)) }) else null) {
+                    onDismiss()
+                    if (src != null && Build224Logic.shouldSwitch(e.id, Playlists.source?.id, Store.playlists.map { it.id })) {
+                        KidsGate.guard { MyBingrNav.page = MyBingrPage.ROOT; AppState.open(src) }
+                    }
+                }
+            }
+            ProfileMenuDivider()
+        }
         // build 173: Categorieën (hetzelfde overzicht als het tabblad) boven "Servers vernieuwen": op de telefoon staat Sport in de
         // onderbalk op de plek van Categorieën
         ProfileMenuItem(L("Categories"), Icons.Default.Category, focus = firstOnce()) {
@@ -217,6 +236,7 @@ private fun ProfileMenuItem(
     leading: (@Composable () -> Unit)? = null,
     locked: Boolean = false,
     badge: Int = 0,
+    checked: Boolean = false,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -230,6 +250,7 @@ private fun ProfileMenuItem(
         },
         trailingIcon = {
             if (locked) Icon(Icons.Default.Lock, null, tint = if (lit) Color.Black else Theme.secondary, modifier = Modifier.size(tvs(14)))
+            if (checked) Icon(Icons.Default.Check, null, tint = if (lit) Color.Black else Theme.red, modifier = Modifier.size(tvs(18)))
             SupportBadge(badge)
         },
         onClick = onClick,
