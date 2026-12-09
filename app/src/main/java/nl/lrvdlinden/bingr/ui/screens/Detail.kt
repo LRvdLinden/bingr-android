@@ -209,8 +209,9 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     }
     val isMovie = target is DetailTarget.MovieT
     val seasons = remember(episodes) { episodes.map { it.season }.distinct().sorted() }
-    val progress = Store.progress
-    val nextEpisode: Episode? = nextEpisodeOf(episodes, imdb)
+    // build 228: BingrTV: voortgang per aflevering staat lokaal (niet in Store.progress)
+    val progress = if (BingrTV.isID(target.id)) BingrTVLocal.overlay(Store.progress) else Store.progress
+    val nextEpisode: Episode? = nextEpisodeOf(episodes, imdb, progress)
     val isWatchedTitle = (target as? DetailTarget.MovieT)?.let { Playables.isWatched(it.movie, imdb) } ?: false
     // Mijn lijst van dít profiel (de Trakt-watchlist volgt mee, maar bepaalt niet wat er in je lijst staat)
     // build 221: ook als de titel onder een andere server-id in Mijn lijst staat (bijv. door Bingr Track of op een andere server toegevoegd)
@@ -279,8 +280,9 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
             is DetailTarget.SeriesT -> Trakt.imdb(target.series)
         } ?: screensText(d?.imdbID)
         // al begonnen met kijken: het seizoen van de volgende aflevering; anders het nieuwste seizoen
-        val started = episodes.any { e -> (Store.progress[e.id]?.fraction ?: 0.0) > 0.02 || Playables.isWatched(e, id) }
-        val n = nextEpisodeOf(episodes, id)
+        val prog = if (BingrTV.isID(target.id)) BingrTVLocal.overlay(Store.progress) else Store.progress
+        val started = episodes.any { e -> (prog[e.id]?.fraction ?: 0.0) > 0.02 || Playables.isWatched(e, id) }
+        val n = nextEpisodeOf(episodes, id, prog)
         season = (if (started) n?.season else null) ?: episodes.maxOfOrNull { it.season } ?: 1
         loading = false
         if (screensText(d?.trailerYouTubeID) == null && id != null) {
@@ -957,6 +959,8 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                             val all = list.all { Playables.isWatched(it, imdb) }
                             Box(
                                 Modifier.size(tvs(40)).focusLift(1.12f) {
+                                    // build 228: BingrTV: gezien-markering alleen lokaal (geen Trakt, geen account)
+                                    if (BingrTV.isID(target.id)) { BingrTVLocal.setWatched(list.map { it.id }, !all); return@focusLift }
                                     Watched.setWatched(list, imdb, !all, episodes)
                                     (target as? DetailTarget.SeriesT)?.series?.let { ser ->
                                         AppScope.launch { screensSafe { Trakt.setWatched(ser, imdb, list, !all) } }
@@ -984,7 +988,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                     // huidige aflevering van dit seizoen: de volgende aflevering (half gekeken of eerste onbekeken)
                     val currentID: String? = remember(season, episodes, progress) {
                         val n = nextEpisode
-                        if (n != null && n.season == season) n.id else currentEpisodeOf(list, imdb)?.id
+                        if (n != null && n.season == season) n.id else currentEpisodeOf(list, imdb, progress)?.id
                     }
                     val currentFocus = remember { FocusRequester() }
                     var currentAttached by remember { mutableStateOf(false) }
@@ -1335,8 +1339,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
  * Volgende aflevering: de laatst bekeken aflevering met voortgang (op tijd, niet zomaar de eerste in de lijst),
  * anders de eerste onbekeken, anders de eerste.
  */
-private fun nextEpisodeOf(episodes: List<Episode>, imdb: String?): Episode? {
-    val progress = Store.progress
+private fun nextEpisodeOf(episodes: List<Episode>, imdb: String?, progress: Map<String, ProgressEntry> = Store.progress): Episode? {
     val resumed = episodes.mapNotNull { e ->
         progress[e.id]?.takeIf { it.fraction > 0.02 && it.fraction < 0.95 }?.let { e to it.updated }
     }.maxByOrNull { it.second }?.first
@@ -1347,8 +1350,7 @@ private fun nextEpisodeOf(episodes: List<Episode>, imdb: String?): Episode? {
  * Huidige aflevering binnen één seizoen: half gekeken (laatst bijgewerkt), anders de eerste onbekeken.
  * null = alles bekeken (dan begint de lijst gewoon vooraan).
  */
-private fun currentEpisodeOf(list: List<Episode>, imdb: String?): Episode? {
-    val progress = Store.progress
+private fun currentEpisodeOf(list: List<Episode>, imdb: String?, progress: Map<String, ProgressEntry> = Store.progress): Episode? {
     val resumed = list.mapNotNull { e ->
         progress[e.id]?.takeIf { it.fraction > 0.02 && it.fraction < 0.95 }?.let { e to it.updated }
     }.maxByOrNull { it.second }?.first
@@ -1547,7 +1549,7 @@ private fun EpisodeCard(
     val tv = AppState.isTV
     val w = if (tv) 300.dp else 290.dp
     val watched = Playables.isWatched(e, imdb)
-    val progress = Store.progress[e.id]?.fraction
+    val progress = if (BingrTV.isID(e.id)) BingrTVLocal.fraction(e.id) else Store.progress[e.id]?.fraction   // build 228: BingrTV lokaal
     var menu by remember { mutableStateOf(false) }
     Box {
         Column(

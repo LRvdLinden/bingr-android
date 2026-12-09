@@ -221,6 +221,8 @@ fun PlayerScreen(item: PlayableItem, onClose: () -> Unit) {
     suspend fun findNext(itm: PlayableItem) {
         nextUp = null
         if (itm.type != MediaType.EPISODE) return
+        // build 228: BingrTV: de volgende aflevering uit de eigen lijst (niet uit de bibliotheek)
+        if (BingrTV.isID(itm.id)) { BingrTV.nextEpisode(itm)?.let { n -> if (!player.dismissed && player.item.id == itm.id) nextUp = n }; return }
         val lib = Playlists.library
         val series = itm.seriesID?.let { sid -> lib.series.firstOrNull { it.id == sid } }
             ?: lib.series.firstOrNull { s -> s.episodes.any { it.id == itm.id } }

@@ -1433,7 +1433,8 @@
   "Can't check your account": "تعذّر التحقق من حسابك",
   "Code: %@": "الرمز: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "فيديوهات من Bingr في البث المباشر ومسلسلات."
+  "Videos from Bingr in Live TV and Series.": "فيديوهات من Bingr في البث المباشر ومسلسلات.",
+  "Season %d · Episode %d": "الموسم %d · الحلقة %d"
  },
  "de": {
   "Connection required": "Verbindung erforderlich",
@@ -2869,7 +2870,8 @@
   "Can't check your account": "Konto kann nicht geprüft werden",
   "Code: %@": "Code: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Videos von Bingr in Live-TV und Serien."
+  "Videos from Bingr in Live TV and Series.": "Videos von Bingr in Live-TV und Serien.",
+  "Season %d · Episode %d": "Staffel %d · Folge %d"
  },
  "es": {
   "Connection required": "Se requiere conexión",
@@ -4305,7 +4307,8 @@
   "Can't check your account": "No se puede comprobar tu cuenta",
   "Code: %@": "Código: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Vídeos de Bingr en TV en directo y Series."
+  "Videos from Bingr in Live TV and Series.": "Vídeos de Bingr en TV en directo y Series.",
+  "Season %d · Episode %d": "Temporada %d · Episodio %d"
  },
  "fr": {
   "Connection required": "Connexion requise",
@@ -5741,7 +5744,8 @@
   "Can't check your account": "Impossible de vérifier votre compte",
   "Code: %@": "Code : %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Des vidéos de Bingr dans TV en direct et Séries."
+  "Videos from Bingr in Live TV and Series.": "Des vidéos de Bingr dans TV en direct et Séries.",
+  "Season %d · Episode %d": "Saison %d · Épisode %d"
  },
  "it": {
   "Connection required": "Connessione richiesta",
@@ -7177,7 +7181,8 @@
   "Can't check your account": "Impossibile verificare il tuo account",
   "Code: %@": "Codice: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Video di Bingr in TV in diretta e Serie."
+  "Videos from Bingr in Live TV and Series.": "Video di Bingr in TV in diretta e Serie.",
+  "Season %d · Episode %d": "Stagione %d · Episodio %d"
  },
  "nl": {
   "Connection required": "Verbinding vereist",
@@ -8614,7 +8619,8 @@
   "Can't check your account": "Account kan niet gecontroleerd worden",
   "Code: %@": "Code: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Video's van Bingr in Live TV en Series."
+  "Videos from Bingr in Live TV and Series.": "Video's van Bingr in Live TV en Series.",
+  "Season %d · Episode %d": "Seizoen %d · Aflevering %d"
  },
  "pl": {
   "Connection required": "Wymagane połączenie",
@@ -10050,7 +10056,8 @@
   "Can't check your account": "Nie można sprawdzić Twojego konta",
   "Code: %@": "Kod: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Filmy od Bingr w TV na żywo i Serialach."
+  "Videos from Bingr in Live TV and Series.": "Filmy od Bingr w TV na żywo i Serialach.",
+  "Season %d · Episode %d": "Sezon %d · Odcinek %d"
  },
  "pt": {
   "Connection required": "Ligação necessária",
@@ -11486,7 +11493,8 @@
   "Can't check your account": "Não foi possível verificar a tua conta",
   "Code: %@": "Código: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Vídeos da Bingr em TV em direto e Séries."
+  "Videos from Bingr in Live TV and Series.": "Vídeos da Bingr em TV em direto e Séries.",
+  "Season %d · Episode %d": "Temporada %d · Episódio %d"
  },
  "tr": {
   "Connection required": "Bağlantı gerekli",
@@ -12922,7 +12930,8 @@
   "Can't check your account": "Hesabın kontrol edilemiyor",
   "Code: %@": "Kod: %@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Bingr'dan videolar, Canlı TV ve Diziler içinde."
+  "Videos from Bingr in Live TV and Series.": "Bingr'dan videolar, Canlı TV ve Diziler içinde.",
+  "Season %d · Episode %d": "%d. Sezon · %d. Bölüm"
  },
  "zh-Hans": {
   "Connection required": "需要连接网络",
@@ -14358,6 +14367,7 @@
   "Can't check your account": "无法验证你的账户",
   "Code: %@": "代码：%@",
   "BingrTV": "BingrTV",
-  "Videos from Bingr in Live TV and Series.": "Bingr 的视频，显示在直播和剧集中。"
+  "Videos from Bingr in Live TV and Series.": "Bingr 的视频，显示在直播和剧集中。",
+  "Season %d · Episode %d": "第 %d 季 · 第 %d 集"
  }
 }

@@ -22,7 +22,8 @@ object Playables {
         val stremio = if (e.streamURL == null && e.id.startsWith("se")) "series|${e.id.drop(2)}" else null
         return PlayableItem(
             id = e.id, title = s.title,
-            subtitle = L("S%d:E%d · %@", e.season, e.number, cleanEpisodeTitle(e)),
+            // build 228: BingrTV: "Seizoen 1 · Aflevering 2 · titel"
+            subtitle = if (BingrTV.isID(e.id)) BingrTV.episodeSubtitle(e) else L("S%d:E%d · %@", e.season, e.number, cleanEpisodeTitle(e)),
             url = e.streamURL, type = MediaType.EPISODE, imdbID = imdb, season = e.season, episode = e.number,
             artwork = e.still ?: s.poster, resumeAt = resume(e.id, null), stremio = stremio,
             seriesID = s.id, sourceID = s.sourceID, tmdbID = Watched.tmdb(s), year = s.year,
@@ -42,7 +43,8 @@ object Playables {
     fun isWatched(m: Movie, imdb: String?): Boolean = Watched.isWatched(m, imdb)
 
     /** Trakt, of lokaal (per profiel) via aflevering-id, seizoen-aflevering-sleutel of inhoudssleutel van de serie. */
-    fun isWatched(e: Episode, imdb: String?): Boolean = Watched.isWatched(e, imdb)
+    fun isWatched(e: Episode, imdb: String?): Boolean =
+        if (BingrTV.isID(e.id)) BingrTVLocal.isWatched(e.id) else Watched.isWatched(e, imdb)   // build 228: BingrTV: alleen lokaal
 
     /** Build 154: serie helemaal gezien (`w:s:` in de set, of alle uitgezonden afleveringen gezien op Trakt). */
     fun isWatched(s: Series): Boolean = Watched.isSeriesWatched(s)

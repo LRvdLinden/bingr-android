@@ -144,7 +144,7 @@ fun LiveTVScreen() {
     val pinnedCats = Store.pinnedCategories
     // build 226: BingrTV als categorie (alleen met een server, nooit in een kinderprofiel, en als de schakelaar aan staat)
     LaunchedEffect(Unit) { BingrTV.refresh() }
-    val btvOn = BingrTV.visible
+    val btvOn = BingrTV.liveVisible   // build 228: alleen als er minstens één zender is
     val btvItems = BingrTV.items
     // build 194: Terugkijken als eigen groep: zenders met catch-up van deze server plus die van andere servers uit Favorieten/Recent
     val catchupChannels: List<Channel> = remember(libKey, Store.favorites, Store.recentChannels, pid, AllServers.version) {

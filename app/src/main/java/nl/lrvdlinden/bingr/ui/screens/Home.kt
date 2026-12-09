@@ -1081,8 +1081,8 @@ fun HomeScreen(filter: Filter) {
                             shown(all.isNotEmpty())
                         }
                     }
-                    // build 226: BingrTV: eigen rij op het tabblad Series (niet in kinderprofielen, zie BingrTV.visible)
-                    "btv" -> if ((filter == Filter.SERIES || filter == Filter.ALL) && BingrTV.visible) item(key = "btv") { BingrTVRow() }
+                    // build 226: BingrTV: eigen rij op het tabblad Series (niet in kinderprofielen, zie BingrTV.seriesVisible: minstens één serie)
+                    "btv" -> if ((filter == Filter.SERIES || filter == Filter.ALL) && BingrTV.seriesVisible) item(key = "btv") { BingrTVRow() }
                     // eigen collecties (build 51)
                     else -> if (key.startsWith("collection:")) {
                         val c = Collections.byID(key.removePrefix("collection:"))

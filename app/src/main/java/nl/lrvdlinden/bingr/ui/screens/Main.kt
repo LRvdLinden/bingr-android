@@ -187,17 +187,18 @@ fun MainScreen() {
     }
 
     // build 227: BingrTV-serie uit een link: de detailpagina als de lijst hem kent en BingrTV zichtbaar is; anders stil naar Home
-    LaunchedEffect(PushNav.pendingBingrTV, BingrTV.visible, BingrTV.items) {
+    LaunchedEffect(PushNav.pendingBingrTV, BingrTV.seriesVisible, BingrTV.items) {
         val id = PushNav.pendingBingrTV ?: return@LaunchedEffect
         BingrTV.refresh()
-        if (!BingrTV.visible) {
+        if (!BingrTV.seriesVisible) {
             // de lijst is misschien nog onderweg: even wachten, daarna laten we het los
             delay(8_000)
-            if (PushNav.pendingBingrTV == id && !BingrTV.visible) PushNav.pendingBingrTV = null
+            if (PushNav.pendingBingrTV == id && !BingrTV.seriesVisible) PushNav.pendingBingrTV = null
             return@LaunchedEffect
         }
         PushNav.pendingBingrTV = null
-        val s = BingrTV.series().firstOrNull { Build226Logic.Ids.uuid(it.id) == id } ?: return@LaunchedEffect
+        // build 228: een serie-uuid of de uuid van een aflevering (opent zijn serie)
+        val s = BingrTV.seriesFor(id) ?: return@LaunchedEffect
         ScreensNav.detail(DetailTarget.SeriesT(s))
     }
 

@@ -222,7 +222,8 @@ object Build226Logic {
         const val MAX_LIST = 200
 
         data class Entry(val id: String, val fraction: Double, val position: Double, val updated: Long, val title: String, val artwork: String?)
-        data class State(val progress: List<Entry>, val myList: List<String>)
+        /** Build 228: [watched] = id's (btv:e:/btv:l:) van afleveringen en video's die uitgekeken zijn (blijft staan, ook als de voortgang weg is). */
+        data class State(val progress: List<Entry>, val myList: List<String>, val watched: List<String> = emptyList())
 
         val EMPTY = State(emptyList(), emptyList())
 
@@ -260,6 +261,14 @@ object Build226Logic {
             return if (on) (listOf(uuid) + rest).take(MAX_LIST) else rest
         }
 
+        const val MAX_WATCHED = 500
+
+        /** Build 228: [id] als gezien bewaren (vooraan, nooit dubbel, hooguit [MAX_WATCHED]). */
+        fun markWatched(list: List<String>, id: String): List<String> = (listOf(id) + list.filter { it != id }).take(MAX_WATCHED)
+
+        /** Build 228: [id] weer als niet gezien (bijvoorbeeld bij opnieuw beginnen te kijken). */
+        fun unmarkWatched(list: List<String>, id: String): List<String> = if (id in list) list.filter { it != id } else list
+
         private fun clean(s: String): String = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
 
         fun encode(state: State): String {
@@ -269,6 +278,7 @@ object Build226Logic {
                     .append(e.updated).append('\t').append(clean(e.title)).append('\t').append(clean(e.artwork ?: "")).append('\n')
             }
             for (m in state.myList) sb.append("m\t").append(clean(m)).append('\n')
+            for (w in state.watched) sb.append("w\t").append(clean(w)).append('\n')
             return sb.toString()
         }
 
@@ -277,6 +287,7 @@ object Build226Logic {
             if (text.isNullOrBlank()) return EMPTY
             val progress = ArrayList<Entry>()
             val mine = ArrayList<String>()
+            val seen = ArrayList<String>()
             for (line in text.split('\n')) {
                 if (line.isEmpty()) continue
                 val f = line.split('\t', limit = 7)
@@ -288,9 +299,11 @@ object Build226Logic {
                     progress.add(Entry(f[1], fraction, position, updated, f[5], if (f.size >= 7 && f[6].isNotEmpty()) f[6] else null))
                 } else if (f[0] == "m" && f.size >= 2 && f[1].isNotEmpty()) {
                     mine.add(f[1])
+                } else if (f[0] == "w" && f.size >= 2 && f[1].isNotEmpty()) {
+                    seen.add(f[1])
                 }
             }
-            return State(progress, mine)
+            return State(progress, mine, seen)
         }
     }
 }
