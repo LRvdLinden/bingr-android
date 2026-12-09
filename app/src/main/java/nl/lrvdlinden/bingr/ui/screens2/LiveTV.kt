@@ -193,9 +193,9 @@ fun LiveTVScreen() {
             else -> mergedGroups[current]?.let { set -> lib.channels.filter { it.group in set } } ?: lib.channels.filter { it.group == current }
         }
     }
-    // build 227: in elke categorie behalve BingrTV zelf staat de eerste BingrTV-zender vastgepind bovenaan (niet bij zoeken)
+    // build 230: in elke categorie behalve BingrTV zelf staan alle BingrTV-video's vastgepind bovenaan, oud naar nieuw (niet bij zoeken)
     val channels: List<Channel> = remember(baseChannels, btvOn, btvItems, current) {
-        Build226Logic.Pin.first(baseChannels, if (btvOn && current != S2_BTV_KEY) BingrTV.channels().firstOrNull() else null)
+        Build226Logic.Pin.all(baseChannels, if (btvOn && current != S2_BTV_KEY) BingrTV.guideChannels() else emptyList())
     }
     var collectFor by remember { mutableStateOf<Channel?>(null) }
     var offsetFor by remember { mutableStateOf<Channel?>(null) }

@@ -181,6 +181,14 @@ object BingrTV {
 
     // MARK: Live TV en Series
 
+    /** Build 230: alle Live TV-video's als zenders voor de gids, oud naar nieuw (elk een eigen rij met zijn titel). */
+    fun guideChannels(): List<Channel> {
+        if (!liveVisible) return emptyList()
+        return Build226Logic.Pin.guideOrder(Build228Logic.channels(catalog)) { it.sort }.map { i ->
+            Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i))
+        }
+    }
+
     /** Zenders voor de categorie "BingrTV" in Live TV: video's met `live` (zonder gids). */
     fun channels(): List<Channel> {
         if (!liveVisible) return emptyList()

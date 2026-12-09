@@ -61,6 +61,12 @@ fun main() {
     eq("pin: niet dubbel", Build226Logic.Pin.first(listOf("a", "x", "b"), "x"), listOf("x", "a", "b"))
     eq("pin: niets vastpinnen", Build226Logic.Pin.first(listOf("a", "b"), null), listOf("a", "b"))
     eq("pin: lege categorie", Build226Logic.Pin.first(emptyList<String>(), "x"), listOf("x"))
+    // --- alle BingrTV-video's in de gids, oud naar nieuw (build 230)
+    eq("gids: gelijke sort = omgekeerde serverlijst", Build226Logic.Pin.guideOrder(listOf("n3" to 100, "n2" to 100, "n1" to 100)) { it.second }.map { it.first }, listOf("n1", "n2", "n3"))
+    eq("gids: eigen sort gaat voor", Build226Logic.Pin.guideOrder(listOf("n3" to 100, "n2" to 5, "n1" to 100)) { it.second }.map { it.first }, listOf("n2", "n1", "n3"))
+    eq("gids: leeg", Build226Logic.Pin.guideOrder(emptyList<Int>()) { it }, emptyList<Int>())
+    eq("pin alle: bovenaan, niet dubbel", Build226Logic.Pin.all(listOf("a", "x", "b"), listOf("x", "y")), listOf("x", "y", "a", "b"))
+    eq("pin alle: niets", Build226Logic.Pin.all(listOf("a"), emptyList()), listOf("a"))
 
     // --- delen en openen (build 227)
     val LK = Build226Logic.Link

@@ -90,6 +90,17 @@ object Build226Logic {
         /** Build 227: [pinned] (de eerste BingrTV-zender) staat bovenaan [list]; null = niets vastpinnen; nooit dubbel. */
         fun <T> first(list: List<T>, pinned: T?): List<T> =
             if (pinned == null) list else listOf(pinned) + list.filter { it != pinned }
+
+        /** Build 230: alle [pinned] BingrTV-zenders (al op volgorde) bovenaan [list]; nooit dubbel. */
+        fun <T> all(list: List<T>, pinned: List<T>): List<T> =
+            if (pinned.isEmpty()) list else pinned + list.filter { it !in pinned }
+
+        /**
+         * Build 230: volgorde van de BingrTV-video's in de gids, oud naar nieuw: eerst `sort` oplopend, bij gelijke `sort`
+         * de omgekeerde serverlijst (de server geeft de nieuwste eerst).
+         */
+        fun <T> guideOrder(items: List<T>, sortOf: (T) -> Int): List<T> =
+            items.withIndex().sortedWith(compareBy<IndexedValue<T>> { sortOf(it.value) }.thenByDescending { it.index }).map { it.value }
     }
 
     object Poster {
