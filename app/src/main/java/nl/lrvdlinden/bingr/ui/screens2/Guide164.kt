@@ -100,7 +100,7 @@ private val G_NOW_TITLE = Color(0xFFFF5A62)
 private val G_BOX = Color(0xFF141414)
 
 /** Gids van één zender (ook van een andere server), gesorteerd op begintijd. */
-private fun guidePrograms(c: Channel): List<EPGProgram> = Playlists.epgFor(c)
+private fun guidePrograms(c: Channel): List<EPGProgram> = if (BingrTV.isChannel(c)) BingrTV.guidePrograms() else Playlists.epgFor(c)   // build 230: BingrTV: nagebootst dagschema
 
 private fun guideStillKey(c: Channel): String = Build164Logic.Stills.key(c.sourceID ?: Playlists.source?.id, c.id)
 
@@ -176,6 +176,7 @@ internal fun guideReplay(c: Channel, p: EPGProgram, now: Long): Boolean =
  * programmablad ([sheet]).
  */
 private fun guideOpen(c: Channel, p: EPGProgram, sheet: () -> Unit) {
+    if (BingrTV.isChannel(c) && BingrTV.playProgram(p)) return   // build 230: BingrTV: een regel speelt meteen die video
     val now = System.currentTimeMillis()
     val u = if (guideReplay(c, p, now)) Playlists.catchupURL(c.id, p.start, p.end, c.sourceID) else null
     if (u == null) { sheet(); return }

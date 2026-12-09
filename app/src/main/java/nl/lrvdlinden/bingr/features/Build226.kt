@@ -181,12 +181,40 @@ object BingrTV {
 
     // MARK: Live TV en Series
 
-    /** Build 230: alle Live TV-video's als zenders voor de gids, oud naar nieuw (elk een eigen rij met zijn titel). */
+    /** Build 230: de Live TV-video's op volgorde voor de gids, oud naar nieuw. */
+    private fun guideVideos(): List<Build228Logic.Video> = Build226Logic.Pin.guideOrder(Build228Logic.channels(catalog)) { it.sort }
+
+    /**
+     * Build 230: BingrTV is in de gids één zender (zoals een echte zender); hij wijst naar de video die in het nagebootste
+     * dagschema nu "loopt". De gids zet de video's als programma's onder de zender ([guidePrograms]).
+     */
     fun guideChannels(): List<Channel> {
         if (!liveVisible) return emptyList()
-        return Build226Logic.Pin.guideOrder(Build228Logic.channels(catalog)) { it.sort }.map { i ->
-            Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i))
+        val v = guideVideos()
+        val now = System.currentTimeMillis()
+        val slots = Build226Logic.Schedule.slots(v.size, Build164Logic.Days.start(now, 0), Build164Logic.Days.end(now, 0))
+        val i = (Build226Logic.Schedule.nowSlot(slots, now) ?: slots.firstOrNull())?.let { v[it.index] } ?: return emptyList()
+        return listOf(Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i)))
+    }
+
+    /** Build 230: het nagebootste dagschema van BingrTV (gisteren, vandaag, morgen): elke video een programma met eigen titel en cover. */
+    fun guidePrograms(): List<EPGProgram> {
+        if (!liveVisible) return emptyList()
+        val v = guideVideos()
+        val now = System.currentTimeMillis()
+        return (-1..1).flatMap { off ->
+            Build226Logic.Schedule.slots(v.size, Build164Logic.Days.start(now, off), Build164Logic.Days.end(now, off)).map { sl ->
+                val i = v[sl.index]
+                EPGProgram(channelID = Build226Logic.Ids.channel(i.id), title = i.title, description = i.description, start = sl.start, end = sl.end, image = i.cover)
+            }
         }
+    }
+
+    /** Build 230: een regel in het schema speelt meteen die video; false = niet van BingrTV. */
+    fun playProgram(p: EPGProgram): Boolean {
+        val i = items.firstOrNull { Build226Logic.Ids.channel(it.id) == p.channelID } ?: return false
+        play(Channel(id = p.channelID, name = i.title, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i)))
+        return true
     }
 
     /** Zenders voor de categorie "BingrTV" in Live TV: video's met `live` (zonder gids). */

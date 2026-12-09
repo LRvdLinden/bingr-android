@@ -67,6 +67,20 @@ fun main() {
     eq("gids: leeg", Build226Logic.Pin.guideOrder(emptyList<Int>()) { it }, emptyList<Int>())
     eq("pin alle: bovenaan, niet dubbel", Build226Logic.Pin.all(listOf("a", "x", "b"), listOf("x", "y")), listOf("x", "y", "a", "b"))
     eq("pin alle: niets", Build226Logic.Pin.all(listOf("a"), emptyList()), listOf("a"))
+    // --- één zender met een nagebootst dagschema (build 230)
+    val d0 = 1_800_000_000_000L; val d1 = d0 + 86_400_000L
+    val sc3 = Build226Logic.Schedule.slots(3, d0, d1)
+    eq("schema: drie blokken", sc3.size, 3)
+    eq("schema: eerste blok begint bij het begin van de dag", sc3[0].start, d0)
+    eq("schema: blokken even lang (24 u / 3)", sc3[1].start, d0 + 8 * 3_600_000L)
+    eq("schema: laatste blok tot het einde van de dag", sc3[2].end, d1)
+    val sc7 = Build226Logic.Schedule.slots(7, d0, d1)
+    eq("schema: 7 video's sluiten op het einde van de dag", sc7.last().end, d1)
+    eq("schema: blokken sluiten aan", sc7.zipWithNext().all { it.first.end == it.second.start }, true)
+    eq("schema: geen video's", Build226Logic.Schedule.slots(0, d0, d1).size, 0)
+    eq("schema: één video = hele dag", Build226Logic.Schedule.slots(1, d0, d1).first().end, d1)
+    eq("schema: om 9 uur de tweede video", Build226Logic.Schedule.nowSlot(sc3, d0 + 9 * 3_600_000L)?.index, 1)
+    eq("schema: buiten het schema niets", Build226Logic.Schedule.nowSlot(sc3, d1 + 1), null)
 
     // --- delen en openen (build 227)
     val LK = Build226Logic.Link

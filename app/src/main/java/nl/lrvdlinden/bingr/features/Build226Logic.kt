@@ -103,6 +103,24 @@ object Build226Logic {
             items.withIndex().sortedWith(compareBy<IndexedValue<T>> { sortOf(it.value) }.thenByDescending { it.index }).map { it.value }
     }
 
+    /**
+     * Build 230: BingrTV is één zender met een nagebootst dagschema (zoals een echte zender): de (al geordende) video's krijgen
+     * elk een even lang blok van de dag, in volgorde; het laatste blok loopt door tot het einde van de dag.
+     */
+    object Schedule {
+        data class Slot(val index: Int, val start: Long, val end: Long)
+
+        fun slots(count: Int, dayStart: Long, nextDayStart: Long): List<Slot> {
+            if (count <= 0 || nextDayStart <= dayStart) return emptyList()
+            val minutes = maxOf(1, 1440 / count)
+            return (0 until count).map { k ->
+                Slot(k, dayStart + k * minutes * 60_000L, if (k == count - 1) nextDayStart else dayStart + (k + 1) * minutes * 60_000L)
+            }
+        }
+
+        fun nowSlot(slots: List<Slot>, now: Long): Slot? = slots.firstOrNull { it.start <= now && now < it.end }
+    }
+
     object Poster {
         /** Een link uit de lijst: alleen een http(s)-adres telt, anders null (ook bij een lege tekst of JSON-null). */
         fun clean(url: String?): String? = if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) url else null
