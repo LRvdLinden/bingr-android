@@ -2,6 +2,7 @@ package nl.lrvdlinden.bingr
 
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -182,7 +183,7 @@ object BingrTV {
     fun channels(): List<Channel> {
         if (!liveVisible) return emptyList()
         return Build228Logic.channels(catalog).map { i ->
-            Channel(id = Build226Logic.Ids.channel(i.id), name = i.title, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i))
+            Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = null, group = Build226Logic.TITLE, streamURL = videoOf(i))   // build 229: zendernaam BingrTV, logo op zwart
         }
     }
 
@@ -357,5 +358,14 @@ fun BingrTVPlayerHooks(player: PlayerController) {
                 contentScale = ContentScale.Fit,
             )
         }
+    }
+}
+
+
+/** Build 229: de BingrTV-zender in Live TV is een zwart vlak met het BingrTV-logo (geen cover). */
+@Composable
+fun BingrTVChannelArt(modifier: Modifier = Modifier, logoHeight: Dp = 14.dp) {
+    androidx.compose.foundation.layout.Box(modifier.background(androidx.compose.ui.graphics.Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        BingrTVLogo(logoHeight)
     }
 }

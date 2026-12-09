@@ -188,6 +188,10 @@ private fun guideOpen(c: Channel, p: EPGProgram, sheet: () -> Unit) {
 @Composable
 fun GuideLogo(c: Channel, modifier: Modifier, fontSize: TextUnit = 11.sp, radius: Dp = 6.dp) {
     val shape = RoundedCornerShape(radius)
+    if (nl.lrvdlinden.bingr.features.BingrTV.isChannel(c)) {   // build 229
+        nl.lrvdlinden.bingr.features.BingrTVChannelArt(modifier.clip(shape).border(1.dp, Color(0xFF2C2C2C), shape), logoHeight = 10.dp)
+        return
+    }
     Box(modifier.clip(shape).background(Color(0xFF1F1F1F)).border(1.dp, Color(0xFF2C2C2C), shape).padding(3.dp),
         contentAlignment = Alignment.Center) {
         var failed by remember(c.logo) { mutableStateOf(c.logo.isNullOrBlank()) }
@@ -204,6 +208,10 @@ fun GuideLogo(c: Channel, modifier: Modifier, fontSize: TextUnit = 11.sp, radius
 /** Stilstaand beeld van de zender (max. 30 min oud), anders het logo groot op een donker vlak. */
 @Composable
 private fun GuideStill(c: Channel, now: Long, modifier: Modifier, logoFraction: Float = 0.42f, framed: Boolean = true, tint: Color = G_BOX) {
+    if (nl.lrvdlinden.bingr.features.BingrTV.isChannel(c)) {   // build 229: zwart vlak met het BingrTV-logo
+        nl.lrvdlinden.bingr.features.BingrTVChannelArt(modifier, logoHeight = 28.dp)
+        return
+    }
     val v = ChannelStills.version
     val key = guideStillKey(c)
     val f = remember(key, v, now / 60_000L) { ChannelStills.usable(key, now) }

@@ -513,10 +513,11 @@ private fun S2ChannelRow(
                 modifier = Modifier.width(tvs(34)))
             Spacer(Modifier.width(tvs(12)))
         }
-        RemoteImage(channel.logo, Modifier.width(tvs(64)).height(tvs(40)).clip(RoundedCornerShape(4.dp))
+        val logoMod = Modifier.width(tvs(64)).height(tvs(40)).clip(RoundedCornerShape(4.dp))
             .then(if (!AppState.isTV) Modifier.focusLift(1.06f) { ChannelPreview.focus(channel) } else Modifier)
-            .then(if (isPreview) Modifier.border(2.dp, Theme.red, RoundedCornerShape(4.dp)) else Modifier),
-            placeholder = channel.displayName.take(3), fit = true)
+            .then(if (isPreview) Modifier.border(2.dp, Theme.red, RoundedCornerShape(4.dp)) else Modifier)
+        if (BingrTV.isChannel(channel)) nl.lrvdlinden.bingr.features.BingrTVChannelArt(logoMod, logoHeight = 10.dp)   // build 229
+        else RemoteImage(channel.logo, logoMod, placeholder = channel.displayName.take(3), fit = true)
         Spacer(Modifier.width(tvs(12)))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
