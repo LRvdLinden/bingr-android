@@ -1104,20 +1104,24 @@ fun HomeScreen(filter: Filter) {
             if (filter == Filter.ALL) {
                 // startscherm van dit profiel (Mijn Bingr → Home screen); uitgezette rijen tellen niet, maar
                 // "Nu live" blijft ook uitgezet het ankerpunt voor de categorierij
-                // build 227: de BingrTV-rij staat altijd op Home: direct na Verder kijken, of bovenaan als die rij ontbreekt
-                if (layoutRows.none { it.key == "continue" }) section("btv")
+                // build 227: de BingrTV-rij staat altijd op Home: direct boven Nieuw op Bingr; ontbreekt die rij, dan na
+                // Mijn lijst, anders na Verder kijken, anders bovenaan
+                val btvBefore = layoutRows.any { it.key == "streaming" }
+                val btvAfter = if (btvBefore) null else listOf("mylist", "continue").firstOrNull { k -> layoutRows.any { it.key == k } }
+                if (!btvBefore && btvAfter == null) section("btv")
                 layoutRows.forEach { r ->
+                    if (r.key == "streaming") section("btv")
                     when {
                         r.key == HomeLayouts.CATEGORY_TILES -> if (!autoTiles) placeTiles()
                         r.visible -> section(r.key)
                         r.key == "live" && sinceLive < 0 -> { sinceLive = 0 }
                     }
-                    if (r.key == "continue") section("btv")
+                    if (r.key == btvAfter) section("btv")
                 }
                 if (autoTiles) placeTiles()
             } else {
                 // build 141: Nieuw op Bingr op de plek van "Nieuw toegevoegd"
-                listOf("continue", "btv", "mylist", "streaming", "foryou", "top10").forEach { section(it) }
+                listOf("continue", "mylist", "btv", "streaming", "foryou", "top10").forEach { section(it) }
                 layoutRows.filter { it.visible && it.key.startsWith("collection:") }.forEach { section(it.key) }
                 section("categories")
             }
