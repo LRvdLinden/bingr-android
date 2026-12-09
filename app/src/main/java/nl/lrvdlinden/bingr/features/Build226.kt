@@ -85,6 +85,8 @@ object BingrTV {
         get() = Store.playlists.isNotEmpty() && !kids()
 
     fun isChannel(c: Channel): Boolean = Build226Logic.Ids.isChannel(c.id)
+    /** Build 229: de titel van de video achter een BingrTV-zender (de zender zelf heet BingrTV) */
+    fun videoTitle(c: Channel): String? = if (isChannel(c)) items.firstOrNull { Build226Logic.Ids.channel(it.id) == c.id }?.title else null
     fun isID(id: String?): Boolean = Build226Logic.Ids.isBingrTV(id)
 
     // MARK: ophalen
@@ -183,7 +185,7 @@ object BingrTV {
     fun channels(): List<Channel> {
         if (!liveVisible) return emptyList()
         return Build228Logic.channels(catalog).map { i ->
-            Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = null, group = Build226Logic.TITLE, streamURL = videoOf(i))   // build 229: zendernaam BingrTV, logo op zwart
+            Channel(id = Build226Logic.Ids.channel(i.id), name = Build226Logic.TITLE, logo = i.cover, group = Build226Logic.TITLE, streamURL = videoOf(i))   // build 229: zendernaam BingrTV (balk: logo op zwart; kaart: de cover)
         }
     }
 
