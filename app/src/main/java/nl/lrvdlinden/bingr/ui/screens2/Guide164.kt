@@ -188,8 +188,8 @@ private fun guideOpen(c: Channel, p: EPGProgram, sheet: () -> Unit) {
 @Composable
 fun GuideLogo(c: Channel, modifier: Modifier, fontSize: TextUnit = 11.sp, radius: Dp = 6.dp) {
     val shape = RoundedCornerShape(radius)
-    if (nl.lrvdlinden.bingr.features.BingrTV.isChannel(c)) {   // build 229
-        nl.lrvdlinden.bingr.features.BingrTVChannelArt(modifier.clip(shape).border(1.dp, Color(0xFF2C2C2C), shape), logoHeight = 10.dp)
+    if (BingrTV.isChannel(c)) {   // build 229
+        BingrTVChannelArt(modifier.clip(shape).border(1.dp, Color(0xFF2C2C2C), shape), logoHeight = 10.dp)
         return
     }
     Box(modifier.clip(shape).background(Color(0xFF1F1F1F)).border(1.dp, Color(0xFF2C2C2C), shape).padding(3.dp),
@@ -208,7 +208,7 @@ fun GuideLogo(c: Channel, modifier: Modifier, fontSize: TextUnit = 11.sp, radius
 /** Stilstaand beeld van de zender (max. 30 min oud), anders het logo groot op een donker vlak. */
 @Composable
 private fun GuideStill(c: Channel, now: Long, modifier: Modifier, logoFraction: Float = 0.42f, framed: Boolean = true, tint: Color = G_BOX) {
-    if (nl.lrvdlinden.bingr.features.BingrTV.isChannel(c)) {   // build 229: de cover van de video, passend in het vak
+    if (BingrTV.isChannel(c)) {   // build 229: de cover van de video, passend in het vak
         Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
             AsyncImage(model = c.logo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         }
@@ -417,7 +417,7 @@ fun GuidePhone(
         val all = remember(sel.id, Playlists.library.epg, AllServers.version, arch) { guideMerge(guidePrograms(sel), arch) }
         val nowProg = remember(all, now) { Build164Logic.Index.at(all, now, { it.start }, { it.end }).let { if (it >= 0) all[it] else null } }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(nowProg?.displayTitle ?: nl.lrvdlinden.bingr.features.BingrTV.videoTitle(sel) ?: sel.displayName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            Text(nowProg?.displayTitle ?: BingrTV.videoTitle(sel) ?: sel.displayName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (nowProg != null) {
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -807,7 +807,7 @@ private fun GuideTVNowCard(c: Channel, p: EPGProgram?, now: Long, live: Boolean,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                Text(nl.lrvdlinden.bingr.features.BingrTV.videoTitle(c) ?: c.displayName, color = Color.White, fontSize = (12 * k).sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(BingrTV.videoTitle(c) ?: c.displayName, color = Color.White, fontSize = (12 * k).sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Text(L("No guide information"), color = Theme.secondary, fontSize = (10 * k).sp, maxLines = 1)
             }
