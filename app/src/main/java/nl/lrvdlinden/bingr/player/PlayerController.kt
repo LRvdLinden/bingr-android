@@ -957,8 +957,8 @@ class PlayerController(item: PlayableItem) {
         val it = item
         if (isPreview || it.type == MediaType.LIVE || it.channelID != null || it.id.contains("-cu-") || duration <= 60) return
         if (BingrTV.isID(it.id)) {
-            // build 226: BingrTV: voortgang alleen lokaal (hervatten, Verder kijken); vanaf 95% gezien; nooit Trakt of de account-sync
-            BingrTVLocal.save(it.id, it.title, it.artwork, position, currentTime)
+            // build 229: BingrTV: voortgang en gezien naar het profiel (`progress` / `watched`, syncs mee); vanaf 95% gezien; nooit Trakt
+            BingrTVProfile.save(it.id, it.title, it.artwork, it.seriesID?.let { s -> Build226Logic.Ids.uuid(s) }, it.season, it.episode, position, currentTime)
             return
         }
         // gezien: bijna uitgekeken, of alleen de aftiteling nog over — per profiel, ook zonder Trakt

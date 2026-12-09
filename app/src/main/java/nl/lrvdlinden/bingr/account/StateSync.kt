@@ -491,18 +491,21 @@ object StateSync {
      * Build 154: nieuwe inhoudssleutels (migratie) krijgen dezelfde `at` als de id-sleutel waar ze bij horen. Vóór het
      * schrijven in [Store] aanroepen; [recordLocal] laat een bekende `at` dan staan.
      */
-    fun seedWatchedAt(id: String?, ats: Map<String, Long>): Set<String> {
+    fun seedWatchedAt(id: String?, ats: Map<String, Long>): Set<String> = seedAt(id, "watched", ats)
+
+    /** Build 229: als [seedWatchedAt], voor een willekeurig setveld (bijv. `myList` bij de BingrTV-migratie). */
+    fun seedAt(id: String?, field: String, ats: Map<String, Long>): Set<String> {
         val pid = id ?: return emptySet()
         if (ats.isEmpty()) return emptySet()
         val accepted = HashSet<String>()
         synchronized(metaLock) {
             val m = readMeta(pid)
-            val p = (m.present["watched"] ?: emptyMap()).toMutableMap()
-            val r = (m.removed["watched"] ?: emptyMap()).toMutableMap()
+            val p = (m.present[field] ?: emptyMap()).toMutableMap()
+            val r = (m.removed[field] ?: emptyMap()).toMutableMap()
             var changed = false
             // een latere bewuste verwijdering (uitgevinkt op een ander apparaat) wint: die sleutel niet terugzetten
             for ((k, at) in ats) if (k !in p && (r[k] ?: 0L) < at) { p[k] = at; r.remove(k); changed = true; accepted += k }
-            if (changed) writeMeta(pid, m.copy(present = m.present + ("watched" to p), removed = m.removed + ("watched" to r)))
+            if (changed) writeMeta(pid, m.copy(present = m.present + (field to p), removed = m.removed + (field to r)))
         }
         return accepted
     }
@@ -1257,8 +1260,9 @@ object StateSync {
         val out = HashSet<String>()
         for (p in Store.profiles) {
             val d = Store.profileData(p.id)
-            (d.myList + d.favorites + d.recent).forEach { out += AllServersLogic.metaKey(it) }
-            d.progress.forEach { (k, e) -> e.playlistID?.let { out += AllServersLogic.metaKey("$it|$k") } }
+            (d.myList + d.favorites + d.recent).filterNot { Build229Logic.Keys.isBingrKey(it) }.forEach { out += AllServersLogic.metaKey(it) }
+            // build 229: BingrTV is geen server: geen meta-sleutels voor zijn lijst en voortgang
+            d.progress.forEach { (k, e) -> e.playlistID?.takeUnless { Build229Logic.Keys.isServerProgress(k, it) }?.let { out += AllServersLogic.metaKey("$it|$k") } }
             d.history.forEach { out += AllServersLogic.metaKey(it.id) }
         }
         out += Collections.referencedKeys()
@@ -1677,6 +1681,7 @@ object StateSync {
             fraction = frac, position = pos, updated = time(o["updatedAt"]) ?: time(o["updated"]) ?: 0L,
             title = o.jS("title") ?: "", artwork = o.jS("artwork")?.takeIf { it.isNotEmpty() },
             playlistID = o.jS("playlistID")?.takeIf { it.isNotEmpty() }, profileID = id,
+            show = o.jS("show")?.takeIf { it.isNotEmpty() }, season = o.jI("season"), episode = o.jI("episode"),   // build 229 (BingrTV)
         )
     }
 
@@ -1857,6 +1862,10 @@ object StateSync {
                 put("title", JsonPrimitive(e.title))
                 e.artwork?.let { a -> put("artwork", JsonPrimitive(a)) }
                 e.playlistID?.let { p -> put("playlistID", JsonPrimitive(p)) }
+                // build 229 (BingrTV): serie, seizoen en aflevering blijven bij het bewaren behouden
+                e.show?.let { p -> put("show", JsonPrimitive(p)) }
+                e.season?.let { p -> put("season", JsonPrimitive(p)) }
+                e.episode?.let { p -> put("episode", JsonPrimitive(p)) }
             })
         })
         removed["progress"] = JsonObject(s.progress.filter { it.value.value == null }.toSortedMap().mapValues { JsonPrimitive(iso(it.value.at)) })
@@ -1931,11 +1940,14 @@ object StateSync {
         if (rules.isEmpty()) return s
         val L = AllServersLogic
         val moved = ArrayList<Pair<String, String>>()   // oude item-id → nieuwe item-id
-        fun remapSet(m: Map<String, Item<Boolean>>): Map<String, Item<Boolean>> {
+        fun remapSet(all: Map<String, Item<Boolean>>): Map<String, Item<Boolean>> {
+            // build 229: BingrTV-sleutels ("bingrtv|bingrtv:<uuid>") zijn geen serversleutels: nooit remappen of weggooien
+            val btv = all.filterKeys { Build229Logic.Keys.isBingrKey(it) }
+            val m = if (btv.isEmpty()) all else all - btv.keys
             val e = m.mapValues { AllServersLogic.Entry(it.value.at, it.value.value != null) }
-            val r = L.remapEntries(e, rules) ?: return m
+            val r = L.remapEntries(e, rules) ?: return all
             for ((k, v) in e) if (v.alive && r[k]?.alive == false) L.resolve(rules, k)?.let { moved += L.itemOf(k) to L.itemOf(it.first) }
-            return r.mapValues { (_, v) -> Item(v.at, if (v.alive) true else null) }
+            return r.mapValues { (_, v) -> Item(v.at, if (v.alive) true else null) } + btv
         }
         val sets = s.sets.mapValues { (f, m) -> if (f in remapFields) remapSet(m) else m }.toMutableMap()
         // voortgang
@@ -1943,6 +1955,7 @@ object StateSync {
         for ((k, it) in s.progress) {
             val e = it.value ?: continue
             val pid = e.playlistID ?: continue
+            if (Build229Logic.Keys.isServerProgress(k, pid)) continue   // build 229: BingrTV is geen server
             val (target, at) = L.resolve(rules, "$pid|$k") ?: continue
             val sid = L.serverOf(target) ?: continue
             val nk = L.itemOf(target)

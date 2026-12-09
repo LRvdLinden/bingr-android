@@ -157,10 +157,12 @@ object AllServers {
     /** Verwijzingen van het actieve profiel (Main). */
     private fun activeRefs(): List<Ref> {
         val out = ArrayList<Ref>()
-        Store.myList.forEach { out += Ref(it, Field.MYLIST, null, null, null) }
+        // build 229: BingrTV is geen server: zijn sleutels (lijst en voortgang) nooit als verwijzing naar een server behandelen
+        Store.myList.filterNot { Build229Logic.Keys.isBingrKey(it) }.forEach { out += Ref(it, Field.MYLIST, null, null, null) }
         Store.favorites.forEach { out += Ref(it, Field.FAVORITES, "channel", null, null) }
         Store.recentChannels.forEach { out += Ref(it, Field.RECENT, "channel", null, null) }
         Store.progress.forEach { (k, e) ->
+            if (Build229Logic.Keys.isServerProgress(k, e.playlistID)) return@forEach
             if (Store.belongsToActive(e.profileID)) out += Ref("${e.playlistID ?: activeID() ?: return@forEach}|$k", Field.CONTINUE, null, e.title, e.artwork)
         }
         Store.history.forEach { h ->
@@ -180,9 +182,9 @@ object AllServers {
         for (p in Store.profiles) {
             if (p.id == Store.activeProfileID) continue
             val d = Store.profileData(p.id)
-            (d.myList).forEach { out += Ref(it, Field.MYLIST, null, null, null) }
+            (d.myList).filterNot { Build229Logic.Keys.isBingrKey(it) }.forEach { out += Ref(it, Field.MYLIST, null, null, null) }
             (d.favorites + d.recent).forEach { out += Ref(it, Field.FAVORITES, "channel", null, null) }
-            d.progress.forEach { (k, e) -> e.playlistID?.let { out += Ref("$it|$k", Field.CONTINUE, null, e.title, e.artwork) } }
+            d.progress.forEach { (k, e) -> if (!Build229Logic.Keys.isServerProgress(k, e.playlistID)) e.playlistID?.let { out += Ref("$it|$k", Field.CONTINUE, null, e.title, e.artwork) } }
         }
         for (list in Collections.byProfile.values) for (c in list) if (!c.deleted && !c.isSmart) for (r in c.items) {
             Collections.keyOf(c, r)?.let { out += Ref(it, Field.COLLECTION, r.type, null, null) }
@@ -703,6 +705,13 @@ object AllServers {
         // met een andere actieve server toegevoegd); niet voor profielen met een leeftijdsgrens (alleen hun bibliotheek)
         val external = Store.activeProfile?.effectiveAgeLimit == null
         for (k in sorted.sortedBy { if (X.sameServer(X.serverOf(it), pid)) 0 else 1 }) {
+            // build 229: BingrTV-series (sleutel bingrtv|bingrtv:<uuid>) zijn geen serveritems: tegel uit de lijst van de functie `bingrtv`
+            // (alleen als BingrTV zichtbaar is en de serie bestaat; de sleutel blijft anders gewoon in het profiel staan)
+            if (Build229Logic.Keys.isListKey(k)) {
+                val s = BingrTV.seriesForKey(k) ?: continue
+                if (seen.add("btv:" + s.id)) picked[k] = DetailTarget.SeriesT(s)
+                continue
+            }
             val ext = Build141Feedback.MyListKeys.externalID(k)
             val t = if (ext != null) (if (external) DiscoverKnown.item(ext)?.target else null)
                 else if (X.sameServer(X.serverOf(k), pid)) local(k) else
@@ -723,6 +732,7 @@ object AllServers {
      * een andere server werd dan nergens gevonden en verscheen niet in Mijn lijst.
      */
     fun setMyList(t: DetailTarget, on: Boolean, fallbackSid: String?) {
+        if (BingrTV.isID(t.id)) { BingrTVProfile.setMyList(t.id, on); return }   // build 229: BingrTV: eigen sleutel in het profiel
         val sid = t.sourceID ?: fallbackSid ?: return
         if (on && !isActive(sid)) {
             val item: Any = when (t) { is DetailTarget.MovieT -> t.movie.copy(sourceID = sid); is DetailTarget.SeriesT -> t.series.copy(sourceID = sid) }
@@ -734,6 +744,7 @@ object AllServers {
         Store.setMyList(sid, t.id, on)
     }
     fun inMyList(t: DetailTarget, fallbackSid: String?): Boolean {
+        if (BingrTV.isID(t.id)) return BingrTVProfile.inMyList(t.id)   // build 229
         val sid = t.sourceID ?: fallbackSid ?: return false
         return Store.inMyList(sid, t.id)
     }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,6 +93,7 @@ object BingrTV {
      * in een kinderprofiel of als de schakelaar uit staat. Een fout laat de oude lijst staan.
      */
     fun refresh(force: Boolean = false) {
+        BingrTVProfile.migrateIfNeeded()   // build 229: eenmalig de lokale opslag naar het profiel (wacht op een actief profiel)
         if (!Secrets.accountsConfigured) return
         if (!Build226Logic.Gate.mayFetch(enabledState, Store.playlists.size, kids())) return
         if (!force && !Build226Logic.Refresh.stale(fetchedAt, ttl, System.currentTimeMillis())) return
@@ -237,25 +237,20 @@ object BingrTV {
     fun play(c: Channel) {
         val url = c.streamURL ?: return
         AppState.play(PlayableItem(id = c.id, title = c.name, subtitle = Build226Logic.TITLE, url = url, type = MediaType.MOVIE,
-            artwork = c.logo, resumeAt = BingrTVLocal.resume(c.id)))
+            artwork = c.logo, resumeAt = BingrTVProfile.resume(c.id)))
     }
 
-    /** BingrTV-series in Mijn lijst (alleen lokaal), laatst toegevoegd eerst; bewaard onder de uuid van de serie (of van een losse video). */
-    fun mySeries(): List<Series> {
-        val listed = BingrTVLocal.myList
-        if (listed.isEmpty() || !seriesVisible) return emptyList()
-        return Build228Logic.myShows(listed, Build228Logic.shows(catalog)).map { toSeries(it) }
+    /**
+     * De serie bij een sleutel uit Mijn lijst (`bingrtv|bingrtv:<uuid>`, build 229: gewoon in het profiel); null als de lijst hem niet kent of
+     * BingrTV niet zichtbaar is (de sleutel blijft dan in het profiel staan, hij wordt alleen niet getoond).
+     */
+    fun seriesForKey(key: String): Series? {
+        val u = Build229Logic.Keys.uuidOf(key) ?: return null
+        return seriesFor(u)
     }
 
     /** Staat deze serie (of video) in Mijn lijst? Een video van een serie telt voor zijn serie. */
-    fun inMyList(playableID: String): Boolean {
-        val uuid = Build226Logic.Ids.uuid(playableID)
-        val listed = BingrTVLocal.myList
-        if (uuid in listed) return true
-        val shows = Build228Logic.shows(catalog)
-        val show = Build228Logic.showFor(shows, uuid) ?: return false
-        return listed.any { Build228Logic.sameShow(shows, it, show.id) }
-    }
+    fun inMyList(playableID: String): Boolean = BingrTVProfile.inMyList(playableID)
 
     /** Verder kijken: een video hervatten op het bewaarde punt (zender of de aflevering van de serie). */
     fun resume(playableID: String) {
@@ -291,147 +286,6 @@ object BingrTV {
                 // een event dat niet aankomt is niet erg
             }
         }
-    }
-}
-
-/**
- * Build 226: wat BingrTV alleen op dit apparaat bewaart: afspeelvoortgang (hervatten en Verder kijken), uitgekeken video's
- * (build 228, per aflevering) en Mijn lijst. Staat in de lokale Prefs onder [Build226Logic.Local.PREF_KEY]: nooit via het account
- * of de cloud, en nooit naar TMDB of Trakt.
- */
-object BingrTVLocal {
-    private var state: Build226Logic.Local.State = Build226Logic.Local.EMPTY
-    private var loaded = false
-    /** Telt op bij elke wijziging (voor Verder kijken, Mijn lijst en de knop op de detailpagina). */
-    var version by mutableIntStateOf(0); private set
-
-    private fun ensure() {
-        if (loaded) return
-        state = Build226Logic.Local.decode(Prefs.string(Build226Logic.Local.PREF_KEY))
-        loaded = true
-    }
-
-    private fun change(next: Build226Logic.Local.State) {
-        state = next
-        Prefs.put(Build226Logic.Local.PREF_KEY, Build226Logic.Local.encode(next))
-        version++
-    }
-
-    /** Mijn lijst: uuid's van series (of losse video's, zonder voorvoegsel), laatst toegevoegd eerst. */
-    val myList: List<String>
-        get() {
-            @Suppress("UNUSED_VARIABLE") val v = version
-            ensure()
-            return state.myList
-        }
-
-    fun inMyList(playableID: String): Boolean = BingrTV.inMyList(playableID)
-
-    /**
-     * Mijn lijst aan of uit voor een serie. Uit haalt ook de oude vermelding onder de uuid van een losse video weg
-     * (build 227 bewaarde de uuid van de video).
-     */
-    fun setMyList(playableID: String, on: Boolean) {
-        ensure()
-        val uuid = Build226Logic.Ids.uuid(playableID)
-        var list = state.myList
-        if (!on) {
-            val shows = Build228Logic.shows(BingrTV.catalog)
-            val show = Build228Logic.showFor(shows, uuid)
-            if (show != null) for (u in list.toList()) if (Build228Logic.sameShow(shows, u, show.id)) list = Build226Logic.Local.setListed(list, u, false)
-        }
-        change(state.copy(myList = Build226Logic.Local.setListed(list, uuid, on)))
-    }
-
-    /** Fractie (0...1) om mee te hervatten voor dit afspeel-id (zender of aflevering); 0 = van het begin. */
-    fun resume(playableID: String): Double {
-        ensure()
-        return Build226Logic.Local.resumeFraction(state.progress.firstOrNull { it.id == playableID })
-    }
-
-    /** Is deze aflevering (of video) uitgekeken? */
-    fun isWatched(playableID: String): Boolean {
-        @Suppress("UNUSED_VARIABLE") val v = version
-        ensure()
-        return Build228Logic.isWatched(state.watched, playableID)
-    }
-
-    /** Fractie voor de balk bij een aflevering: null = niets om te tonen, 1 = uitgekeken. */
-    fun fraction(playableID: String): Double? {
-        @Suppress("UNUSED_VARIABLE") val v = version
-        ensure()
-        val f = Build228Logic.shownFraction(state.progress.firstOrNull { it.id == playableID }?.fraction, isWatched(playableID))
-        return if (f > 0.0) f else null
-    }
-
-    /** [base] (de gewone voortgang) aangevuld met de lokale voortgang van BingrTV, voor de detailpagina van een serie. */
-    fun overlay(base: Map<String, ProgressEntry>): Map<String, ProgressEntry> {
-        @Suppress("UNUSED_VARIABLE") val v = version
-        ensure()
-        if (state.progress.isEmpty()) return base
-        val m = HashMap(base)
-        for (e in state.progress) m[e.id] = ProgressEntry(fraction = e.fraction, position = e.position, updated = e.updated, title = e.title, artwork = e.artwork)
-        return m
-    }
-
-    /** Afleveringen als gezien of niet gezien markeren (de knop op de detailpagina). */
-    fun setWatched(ids: List<String>, watched: Boolean) {
-        ensure()
-        var w = state.watched
-        var p = state.progress
-        for (id in ids) {
-            if (watched) { w = Build226Logic.Local.markWatched(w, id); p = Build226Logic.Local.remove(p, id) }
-            else w = Build226Logic.Local.unmarkWatched(w, id)
-        }
-        change(state.copy(progress = p, watched = w))
-    }
-
-    /** Voortgang bewaren (de speler doet dit elke 10 s en bij stoppen); vanaf 95% telt het als gezien. */
-    fun save(playableID: String, title: String, artwork: String?, fraction: Double, seconds: Double) {
-        ensure()
-        val e = Build226Logic.Local.Entry(playableID, fraction, seconds, System.currentTimeMillis(), title, artwork)
-        val next = Build226Logic.Local.record(state.progress, e)
-        // build 228: uitgekeken blijft per aflevering bewaard; opnieuw beginnen te kijken (vanaf 2%) haalt het weg
-        val w = if (Build226Logic.Local.isWatched(fraction)) Build226Logic.Local.markWatched(state.watched, playableID)
-            else if (fraction >= Build226Logic.Local.MIN_FRACTION) Build226Logic.Local.unmarkWatched(state.watched, playableID)
-            else state.watched
-        if (next !== state.progress || w !== state.watched) change(state.copy(progress = next, watched = w))
-    }
-
-    fun clear(playableID: String) {
-        ensure()
-        change(state.copy(progress = Build226Logic.Local.remove(state.progress, playableID)))
-    }
-
-    /**
-     * Tegels voor Verder kijken: alleen onafgemaakte zenders-video's (als Live TV zichtbaar is) en afleveringen (als Series zichtbaar is),
-     * een tegel per serie met de poster van de serie, de serietitel en "S1 E2 · x min over"; [filter] zoals bij de andere tegels.
-     */
-    fun continueItems(filter: Filter): List<ContinueItem> {
-        val liveOn = BingrTV.liveVisible
-        val seriesOn = BingrTV.seriesVisible
-        if (!liveOn && !seriesOn) return emptyList()
-        @Suppress("UNUSED_VARIABLE") val v = version
-        ensure()
-        val cat = BingrTV.catalog
-        val rows = Build228Logic.continueRows(state.progress, cat, Build228Logic.shows(cat), liveOn, seriesOn)
-        val out = ArrayList<ContinueItem>()
-        for (r in rows) {
-            val e = r.entry
-            val sh = r.show
-            val isMovie = sh == null
-            if (filter == Filter.MOVIES && !isMovie) continue
-            if (filter == Filter.SERIES && isMovie) continue
-            val left = if (e.fraction > 0.0) maxOf(0.0, e.position / e.fraction - e.position) else 0.0
-            val min = L("%d min left", (left / 60).toInt())
-            // aflevering: poster van de serie (anders de cover), serietitel en "S1 E2 · x min over"; zender: de cover van de video
-            val title = if (sh == null) r.video.title else sh.title
-            val sub = if (sh == null) min else Build228Logic.tag(r.video.season, r.video.episode) + " · " + min
-            val art = if (sh == null) r.video.cover ?: e.artwork else Build226Logic.Poster.forSeries(sh.poster, sh.cover) ?: e.artwork
-            out.add(ContinueItem(e.id, title.ifBlank { Build226Logic.TITLE }, sub, art,
-                e.fraction, e.updated, isMovie, position = if (e.position > 0) e.position else null))
-        }
-        return out
     }
 }
 

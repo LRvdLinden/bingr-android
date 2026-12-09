@@ -209,6 +209,7 @@ fun rememberNewEpisodes(index: HomeIndex, pid: String?, filter: Filter, progress
         else AllServers.myList(myList, pid) { k ->
             index.movie(k, pid)?.let { DetailTarget.MovieT(it) } ?: index.series(k, pid)?.let { DetailTarget.SeriesT(it) }
         }.mapNotNull { (it as? DetailTarget.SeriesT)?.series }
+            .filterNot { BingrTV.isID(it.id) }   // build 229: BingrTV-series hebben geen "nieuwe aflevering"-tegels (eigen lijst, geen server)
     }
     // build 196: terug in de app (of op Home) = opnieuw kijken wat aan de beurt is
     var resumed by remember { mutableIntStateOf(0) }

@@ -36,7 +36,7 @@ object Playables {
     )
 
     fun resume(id: String, imdb: String?): Double =
-        if (BingrTV.isID(id)) BingrTVLocal.resume(id)   // build 226: BingrTV: alleen de lokale voortgang
+        if (BingrTV.isID(id)) BingrTVProfile.resume(id)   // build 229: BingrTV: de voortgang van het profiel (geen Trakt)
         else TraktAuditLogic.resumeFraction(Store.progress[id]?.fraction, runCatching { Trakt.playbackProgress(imdb) }.getOrNull())
 
     /** Build 154: Trakt (inhoudssleutels) of lokaal (id-sleutel of een inhoudssleutel, dus ook van een andere server). */
@@ -44,7 +44,7 @@ object Playables {
 
     /** Trakt, of lokaal (per profiel) via aflevering-id, seizoen-aflevering-sleutel of inhoudssleutel van de serie. */
     fun isWatched(e: Episode, imdb: String?): Boolean =
-        if (BingrTV.isID(e.id)) BingrTVLocal.isWatched(e.id) else Watched.isWatched(e, imdb)   // build 228: BingrTV: alleen lokaal
+        if (BingrTV.isID(e.id)) BingrTVProfile.isWatched(e.id) else Watched.isWatched(e, imdb)   // build 229: BingrTV: `watched` van het profiel, geen Trakt
 
     /** Build 154: serie helemaal gezien (`w:s:` in de set, of alle uitgezonden afleveringen gezien op Trakt). */
     fun isWatched(s: Series): Boolean = Watched.isSeriesWatched(s)

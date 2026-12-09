@@ -1137,7 +1137,7 @@ private fun S2MyBingrHeader() {
     val cont = remember(progress, index, pid, Store.activeProfileID, allV, ContinueCovers.version) { continueItems(Filter.ALL, index, pid, progress, traktNone) }
     ResolveContinueCovers(cont)
     val myList = Store.myList
-    val mine = remember(myList, index, pid, allV) {
+    val mine = remember(myList, index, pid, allV, BingrTV.catalog, BingrTV.seriesVisible) {   // build 229: ook BingrTV-series
         if (pid == null) emptyList<DetailTarget>()
         else AllServers.myList(myList, pid) { k ->
             index.movie(k, pid)?.let { DetailTarget.MovieT(it) } ?: index.series(k, pid)?.let { DetailTarget.SeriesT(it) }

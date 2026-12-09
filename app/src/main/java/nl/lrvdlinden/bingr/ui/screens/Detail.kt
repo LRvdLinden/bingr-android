@@ -209,16 +209,16 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     }
     val isMovie = target is DetailTarget.MovieT
     val seasons = remember(episodes) { episodes.map { it.season }.distinct().sorted() }
-    // build 228: BingrTV: voortgang per aflevering staat lokaal (niet in Store.progress)
-    val progress = if (BingrTV.isID(target.id)) BingrTVLocal.overlay(Store.progress) else Store.progress
+    // build 229: BingrTV: voortgang per aflevering staat in het profiel onder `bingrtv:<video-uuid>` (vertaald naar de afspeel-id's)
+    val progress = if (BingrTV.isID(target.id)) BingrTVProfile.overlay(Store.progress) else Store.progress
     val nextEpisode: Episode? = nextEpisodeOf(episodes, imdb, progress)
     val isWatchedTitle = (target as? DetailTarget.MovieT)?.let { Playables.isWatched(it.movie, imdb) } ?: false
     // Mijn lijst van dít profiel (de Trakt-watchlist volgt mee, maar bepaalt niet wat er in je lijst staat)
     // build 221: ook als de titel onder een andere server-id in Mijn lijst staat (bijv. door Bingr Track of op een andere server toegevoegd)
     val tmdb221: Int? = screensInt(details?.tmdbID) ?: Details.cachedTMDB(target.id) ?: DiscoverItem.parse(target.id)?.first
     @Suppress("UNUSED_VARIABLE") val myListVersion221 = AllServers.version
-    // build 226: BingrTV staat alleen lokaal in Mijn lijst (geen account, geen Trakt)
-    val inMyList = if (BingrTV.isID(target.id)) BingrTVLocal.inMyList(target.id) else pid != null && AllServers.inMyListAnywhere(target, pid, tmdb221)
+    // build 229: BingrTV staat in de gewone Mijn lijst van het profiel (sleutel bingrtv|bingrtv:<uuid>; geen Trakt)
+    val inMyList = if (BingrTV.isID(target.id)) BingrTVProfile.inMyList(target.id) else pid != null && AllServers.inMyListAnywhere(target, pid, tmdb221)
     // build 179: duimen (niet voor titels buiten je bibliotheek) en beoordelingen via de server (MDBList)
     val canThumb179 = !target.id.startsWith("rec-") && !DiscoverItem.isExternal(target.id) && Store.activeProfileID != null
     @Suppress("UNUSED_VARIABLE") val thumbsVersion179 = Store.thumbs
@@ -280,7 +280,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
             is DetailTarget.SeriesT -> Trakt.imdb(target.series)
         } ?: screensText(d?.imdbID)
         // al begonnen met kijken: het seizoen van de volgende aflevering; anders het nieuwste seizoen
-        val prog = if (BingrTV.isID(target.id)) BingrTVLocal.overlay(Store.progress) else Store.progress
+        val prog = if (BingrTV.isID(target.id)) BingrTVProfile.overlay(Store.progress) else Store.progress
         val started = episodes.any { e -> (prog[e.id]?.fraction ?: 0.0) > 0.02 || Playables.isWatched(e, id) }
         val n = nextEpisodeOf(episodes, id, prog)
         season = (if (started) n?.season else null) ?: episodes.maxOfOrNull { it.season } ?: 1
@@ -483,7 +483,7 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
     fun toggleMyList() {
         if (BingrTV.isID(target.id)) {
             val add = !inMyList
-            BingrTVLocal.setMyList(target.id, add)
+            BingrTVProfile.setMyList(target.id, add)
             flash(if (add) L("Added to My List") else L("Removed from My List"))
             return
         }
@@ -959,8 +959,8 @@ fun DetailScreen(target: DetailTarget, onClose: () -> Unit, isTop: Boolean? = nu
                             val all = list.all { Playables.isWatched(it, imdb) }
                             Box(
                                 Modifier.size(tvs(40)).focusLift(1.12f) {
-                                    // build 228: BingrTV: gezien-markering alleen lokaal (geen Trakt, geen account)
-                                    if (BingrTV.isID(target.id)) { BingrTVLocal.setWatched(list.map { it.id }, !all); return@focusLift }
+                                    // build 229: BingrTV: gezien-markering naar het profiel (`watched` en `progress`), nooit naar Trakt
+                                    if (BingrTV.isID(target.id)) { BingrTVProfile.setWatched(list.map { it.id }, !all); return@focusLift }
                                     Watched.setWatched(list, imdb, !all, episodes)
                                     (target as? DetailTarget.SeriesT)?.series?.let { ser ->
                                         AppScope.launch { screensSafe { Trakt.setWatched(ser, imdb, list, !all) } }
@@ -1549,7 +1549,7 @@ private fun EpisodeCard(
     val tv = AppState.isTV
     val w = if (tv) 300.dp else 290.dp
     val watched = Playables.isWatched(e, imdb)
-    val progress = if (BingrTV.isID(e.id)) BingrTVLocal.fraction(e.id) else Store.progress[e.id]?.fraction   // build 228: BingrTV lokaal
+    val progress = if (BingrTV.isID(e.id)) BingrTVProfile.fraction(e.id) else Store.progress[e.id]?.fraction   // build 229: BingrTV uit het profiel
     var menu by remember { mutableStateOf(false) }
     Box {
         Column(
@@ -1614,8 +1614,11 @@ private fun EpisodeCard(
                 *(if (onDownload != null && download == null) arrayOf(S2Action(L("Download"), Icons.Default.Download) { onDownload() }) else emptyArray()),
                 S2Action(if (watched) L("Mark as unwatched") else L("Mark as watched"),
                     if (watched) Icons.Default.VisibilityOff else Icons.Default.CheckCircle) {
-                    Watched.setWatched(listOf(e), imdb, !watched)
-                    AppScope.launch { screensSafe { Trakt.setWatched(Playables.episode(e, s, imdb), !watched) } }
+                    if (BingrTV.isID(e.id)) BingrTVProfile.setWatched(listOf(e.id), !watched)   // build 229: BingrTV: profiel, nooit Trakt
+                    else {
+                        Watched.setWatched(listOf(e), imdb, !watched)
+                        AppScope.launch { screensSafe { Trakt.setWatched(Playables.episode(e, s, imdb), !watched) } }
+                    }
                 },
             ), onDismiss = { menu = false })
         }

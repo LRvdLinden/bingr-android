@@ -81,7 +81,8 @@ object TraktListSync221 {
         if (!Trakt.syncAllowed || Store.activeProfileID == null) return@withLock
         lastRun = System.currentTimeMillis()
         val remote = Trakt.reloadWatchlist().filter { it.tmdb != null }
-        val keys = withContext(Dispatchers.Main.immediate) { Store.myList }
+        // build 229: BingrTV-series horen niet in de Trakt-kijklijst (geen Trakt-id; geen server): nooit meenemen
+        val keys = withContext(Dispatchers.Main.immediate) { Store.myList.filterNot { Build229Logic.Keys.isBingrKey(it) }.toSet() }
         val entries = localEntries(keys).entries
 
         // wat staat er in Mijn lijst, uitgedrukt in verwijzingen (tmdb-movie-1 / tmdb-tv-2)
@@ -121,7 +122,7 @@ object TraktListSync221 {
         withContext(Dispatchers.Main.immediate) {
             applying = true
             try {
-                val existing = Store.myList
+                val existing = Store.myList.filterNot { Build229Logic.Keys.isBingrKey(it) }.toSet()
                 val activeSid = Playlists.source?.id
                     ?: existing.firstNotNullOfOrNull { AllServersLogic.serverOf(it) }
                 for (ref in plan.addLocal) {

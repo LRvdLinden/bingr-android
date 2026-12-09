@@ -355,6 +355,10 @@ data class ProgressEntry(
     val playlistID: String? = null,
     /** Van welk kijkprofiel (null = van vóór de profielen → hoort bij het hoofdaccount) */
     val profileID: String? = null,
+    /** Build 229 (BingrTV): serie-uuid (of video-uuid van een losse video), seizoen en aflevering; extra velden van de sync, alleen voor `playlistID` "bingrtv". */
+    val show: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
 ) {
     /** Build 153: titel zoals de app hem toont. */
     val displayTitle: String get() = ContentLanguage.displayTitle(title)
