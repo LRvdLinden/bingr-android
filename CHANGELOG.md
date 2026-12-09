@@ -4,7 +4,7 @@ Alle versies van Bingr voor Android-telefoon en -tablet, Android TV, Google TV e
 
 Per versie (met het nieuwste buildnummer van die versie), ingedeeld per apparaatsoort: **Nieuw**, **Verbeterd** en **Opgelost**.
 
-## Versie 1.1.9 · Build 228
+## Versie 1.1.9 · Build 229
 _9 december 2026_
 
 ### Alle apps, de website en de server
