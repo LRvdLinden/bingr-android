@@ -1,0 +1,7 @@
+start 09:11:12
+apparaat: AOSP TV on x86, API 33, ABI's x86,armeabi-v7a,armeabi
+::notice title=Rooktest release (tv)::update over de oude APK geïnstalleerd (adb install -r: Success)
+::notice title=Rooktest release (tv)::update: geïnstalleerd en gestart, na 30 s actief, geen crash (gestart in 817 ms)
+::notice title=Rooktest release (tv)::verse installatie: Success
+::notice title=Rooktest release (tv)::vers: geïnstalleerd en gestart, na 30 s actief, geen crash (gestart in 714 ms)
+einde 09:13:25, fouten: 0
