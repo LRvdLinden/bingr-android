@@ -403,7 +403,9 @@ fun BingrTVPlayerHooks(player: PlayerController) {
 /** Build 229: de BingrTV-zender in Live TV is een zwart vlak met het BingrTV-logo (geen cover). */
 @Composable
 fun BingrTVChannelArt(modifier: Modifier = Modifier, logoHeight: Dp = 14.dp) {
-    androidx.compose.foundation.layout.Box(modifier.background(androidx.compose.ui.graphics.Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        BingrTVLogo(logoHeight)
+    // build 231: het logo blijft binnen 68% van de breedte van het vlak, zodat het niet tegen de randen aan loopt
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        val maxH = maxWidth * 0.68f / Build226Logic.Watermark.LOGO_RATIO
+        BingrTVLogo(if (logoHeight < maxH) logoHeight else maxH)
     }
 }
